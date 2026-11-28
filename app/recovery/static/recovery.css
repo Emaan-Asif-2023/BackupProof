@@ -1,0 +1,25 @@
+/* Member 3 styles – builds on the shared style.css variables. */
+.subnav { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; padding-bottom: 10px;
+          border-bottom: 1px solid var(--line); }
+.subnav a { padding: 6px 12px; border-radius: 99px; text-decoration: none; border: 1px solid var(--line); }
+.subnav a[aria-current="page"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.actions { display: flex; gap: 8px; }
+.btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
+.stat { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line);
+        border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; }
+.stat .n { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.stat span:last-child { color: var(--muted); font-size: .85rem; }
+.stat.ok { border-left-color: var(--ok); } .stat.bad { border-left-color: var(--danger); }
+.stat.warn { border-left-color: #c77700; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .8rem; font-weight: 600;
+         border: 1px solid currentColor; white-space: nowrap; }
+.s-met, .s-passed, .s-blocked, .s-reverted { color: var(--ok); }
+.s-breached, .s-failed, .s-allowed, .s-active { color: var(--danger); }
+.s-at_risk { color: #c77700; }
+.s-unknown { color: var(--muted); }
+.objective { margin: 6px 0; }
+.objective-name { flex: 1 1 160px; font-weight: 600; }
+form.inline.objective input { flex: 0 1 130px; }
+button[disabled] { opacity: .5; cursor: not-allowed; }
+@media (prefers-color-scheme: dark) { .s-at_risk, .stat.warn { color: #ffb74d; border-left-color: #ffb74d; } }

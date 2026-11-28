@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Restore test{% endblock %}
+{% block content %}
+{% set active = 'restore' %}{% include "recovery/_nav.html" %}
+
+<div class="head">
+  <h1>Restore test <span class="badge s-{{ t.outcome }}">{{ t.outcome }}</span></h1>
+</div>
+<p>{{ t.reason }}</p>
+
+<dl class="card details">
+  <dt>Test ID</dt><dd class="mono">{{ t.public_id }}</dd>
+  <dt>Backup</dt><dd><a href="{{ url_for('pages.backup_detail', public_id=t.backup_public_id) }}">{{ t.backup_filename }}</a></dd>
+  <dt>Asset</dt><dd>{{ t.asset_name }}</dd>
+  <dt>Backup taken</dt><dd>{{ t.backup_created_at }}</dd>
+  <dt>Expected SHA-256</dt><dd class="mono">{{ t.expected_sha256 }}</dd>
+  <dt>Restored SHA-256</dt><dd class="mono">{{ t.actual_sha256 or '— (nothing restored)' }}</dd>
+  <dt>Checksum</dt><dd>{{ 'match' if t.hash_match else 'does not match' }}</dd>
+  <dt>Size</dt><dd>{{ t.actual_size if t.actual_size is not none else '—' }} / {{ t.expected_size }} bytes ({{ 'match' if t.size_match else 'does not match' }})</dd>
+  <dt>Data accuracy check</dt><dd>{{ t.structure_check|replace('_', ' ') }}{% if t.structure_detail %} — {{ t.structure_detail }}{% endif %}</dd>
+  <dt>Records found</dt><dd>{{ t.records_found if t.records_found is not none else '—' }}</dd>
+  <dt>Restore time (RTO sample)</dt><dd>{{ t.duration_ms }} ms</dd>
+  <dt>Started / finished</dt><dd>{{ t.started_at }} → {{ t.finished_at }}</dd>
+  <dt>Run by</dt><dd>{{ t.created_by }}</dd>
+</dl>
+<p><a href="{{ url_for('recovery.restore') }}">← Back to restore testing</a></p>
+{% endblock %}
