@@ -1,7 +1,7 @@
 """JSON API (/api/*). Session-cookie auth + CSRF header; authorization enforced per route."""
 from flask import Blueprint, current_app, g, jsonify, request, session
 
-from . import audit, security, services, integrity, retention
+from . import audit, security, services, integrity, retention, verification_runs
 from .security import login_required, rate_limit, roles_required
 
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -187,6 +187,7 @@ def verify_backup_integrity(public_id):
         public_id,
         current_app.config["STORAGE_DIR"]
     )
+    verification_runs.record_run(result, g.user["username"])
 
     audit.log(
         "backup_integrity_verify",

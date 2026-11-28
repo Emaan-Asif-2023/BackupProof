@@ -1,81 +1,128 @@
-# BackupProof – Member A part (auth, RBAC, backup catalogue)
+# BackupProof
 
-Flask + SQLite. Runs locally from VS Code, no Docker needed.
+A web application that answers one question: **can we trust our backups?** It catalogues backup
+files, proves they are intact with SHA-256 checksums, enforces retention policies, records every
+security event in an append-only audit log, safely simulates disasters, tests restoration and
+reports RPO/RTO, and shows everything on a dashboard with downloadable reports.
 
-## Setup (Windows PowerShell shown; on Linux/macOS use `source .venv/bin/activate`)
+Flask + SQLite, runs locally from VS Code, no Docker needed.
+
+## Features
+
+| # | Requirement | Where |
+|---|-------------|-------|
+| 1 | Login, logout, roles (Admin / Operator / Viewer) | `security.py`, `services.py`, `pages.py`, `api.py` |
+| 2 | Backup catalogue: upload, register, manage | `/backups`, `/assets`, `/api/backups` |
+| 3, 4 | SHA-256 checksums; detect verified / missing / corrupted backups | `integrity.py`, `verification_runs.py`, `/verification` |
+| 5 | Retention policies and expiry detection | `retention.py`, `policies.py`, `/retention` |
+| 6 | Append-only audit log | `audit.py`, `audit_query.py`, `/audit` |
+| 7, 8, 9 | Safe corruption / unauthorized-delete simulation, restore tests, RPO/RTO | `app/recovery/`, `/recovery` |
+| 10 | Dashboard: backup health, security alerts, verification history | `dashboard.py`, `/dashboard` |
+| 11 | Search, filtering, exportable CSV reports | `audit_query.py`, `reports.py`, `/reports` |
+| 12 | Secure APIs, validation, access control | everywhere (see Security decisions) |
+| 13 | Persistent database | `schema.sql`, `app/recovery/schema_recovery.sql` |
+| 14 | Automated tests | `tests/` (176 tests) |
+
+## Setup (Windows PowerShell; on Linux/macOS use `source .venv/bin/activate`)
 
 ```powershell
-cd backupproof
+git clone https://github.com/Emaan-Asif-2023/BackupProof.git
+cd BackupProof
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
 flask --app app init-db
-flask --app app seed-demo          # prints random passwords for admin / operator / viewer (shown once)
+flask --app app seed-demo            # prints random passwords for admin / operator / viewer (shown once)
 # or create your own first admin:
 flask --app app create-user alice admin
 
-python run.py                      # http://127.0.0.1:5000
-python -m pytest -q                # run the tests
+python run.py                        # http://127.0.0.1:5000   (python app.py does the same)
+python -m pytest -q                  # run the tests
 ```
+
+Stop the server with Ctrl+C before starting it again, otherwise an old copy may keep answering requests.
+No user accounts are shipped in the repository: create them with `seed-demo` or `create-user`.
 
 ## Roles (enforced on the server)
 
-| Action                                   | Viewer | Operator | Admin |
-|------------------------------------------|:------:|:--------:|:-----:|
-| View catalogue, assets, backup details   |   ✔    |    ✔     |   ✔   |
-| Create assets, upload / register backups |        |    ✔     |   ✔   |
-| Delete assets / backups                  |        |          |   ✔   |
-| Manage users and roles                   |        |          |   ✔   |
+| Action                                              | Viewer | Operator | Admin |
+|-----------------------------------------------------|:------:|:--------:|:-----:|
+| View catalogue, assets, backup details              |   ✔    |    ✔     |   ✔   |
+| View dashboard, retention, verification history     |   ✔    |    ✔     |   ✔   |
+| Create assets, upload / register backups            |        |    ✔     |   ✔   |
+| Verify integrity, run expiry scan, assign policies  |        |    ✔     |   ✔   |
+| Verification and backup-health CSV reports          |        |    ✔     |   ✔   |
+| Run restore tests, view simulation history          |        |    ✔     |   ✔   |
+| Run / revert simulations, set RPO/RTO objectives    |        |          |   ✔   |
+| Create / edit / delete retention policies           |        |          |   ✔   |
+| Delete assets / backups, manage users               |        |          |   ✔   |
+| Audit log page and security report, alert details   |        |          |   ✔   |
 
 ## Layout
 
 ```
-app/__init__.py   app factory, error handlers, CLI commands
-app/security.py   CSRF, rate limiter, current-user loading, role decorators, headers
-app/services.py   validation + business rules (shared by pages and API)
-app/api.py        JSON API  (/api/...)
-app/pages.py      server-rendered pages
-app/audit.py      append-only audit writer
-schema.sql        users, assets, backups, audit_log (+ append-only triggers)
-fixtures/         safe sample files for "register" (approved source folder)
-tests/            41 automated tests
+app/__init__.py            app factory, error handlers, CLI commands
+app/security.py            CSRF, rate limiter, current user, role decorators, headers
+app/services.py            validation + business rules for users, assets, backups
+app/api.py, app/pages.py   JSON API (/api/...) and server-rendered pages
+app/audit.py               append-only audit writer (use audit.log() for every event)
+app/integrity.py           SHA-256 verification: verified / missing / corrupted
+app/verification_runs.py   saved verification history (table, page, API)
+app/retention.py           single-backup expiry check
+app/policies.py            retention policies, asset assignment, expiry overview and scan
+app/dashboard.py           dashboard page and /api/dashboard
+app/audit_query.py         audit search, filters, pagination, export rows
+app/reports.py             CSV reports (security, verification, backup health)
+app/recovery/              corruption simulation, restore testing, RPO/RTO (own tables and pages)
+schema.sql                 users, assets, backups, audit_log, retention_policies,
+                           asset_policies, verification_runs (+ append-only triggers)
+fixtures/                  safe sample files for "register" (the approved source folder)
+tests/                     automated tests
+run.py, app.py             start the server
 ```
 
 ## JSON API
 
-All state-changing calls need the `X-CSRF-Token` header (get it from `GET /api/csrf`, and a fresh one is returned by login).
+State-changing calls need the `X-CSRF-Token` header (`GET /api/csrf`; login returns a fresh one).
 Errors always look like `{"error": {"code": "...", "message": "..."}}`.
 
-| Method & path                  | Role            |
-|--------------------------------|-----------------|
-| GET `/api/csrf`                | public          |
-| POST `/api/login`, `/api/logout`, GET `/api/me` | public / any |
-| GET/POST `/api/users`, PATCH `/api/users/<id>` | admin |
-| GET `/api/assets`, POST `/api/assets` | any / operator+ |
-| DELETE `/api/assets/<id>`      | admin           |
-| GET `/api/backups?q=&asset_id=`, GET `/api/backups/<public_id>` | any |
-| POST `/api/backups` (multipart: file, asset_id, retention_days, notes) | operator+ |
-| POST `/api/backups/register` (json: source_file, asset_id, retention_days, notes) | operator+ |
-| DELETE `/api/backups/<public_id>` | admin        |
+| Area | Endpoints |
+|------|-----------|
+| Auth and users | `GET /api/csrf`, `POST /api/login`, `POST /api/logout`, `GET /api/me`, `GET/POST /api/users`, `PATCH /api/users/<id>` |
+| Catalogue | `GET/POST /api/assets`, `DELETE /api/assets/<id>`, `GET /api/backups`, `POST /api/backups`, `POST /api/backups/register`, `DELETE /api/backups/<id>` |
+| Integrity | `POST /api/backups/<id>/verify`, `GET /api/backups/<id>/retention`, `GET /api/backups/<id>/manifest` |
+| Verification history | `GET /api/verification-runs?backup_id=&status=&date_from=&date_to=&page=&per_page=` |
+| Retention | `GET/POST /api/retention/policies`, `PATCH/DELETE /api/retention/policies/<id>`, `PUT /api/retention/assignments/<asset_id>`, `GET /api/retention/expiry?state=`, `POST /api/retention/scan` |
+| Audit and dashboard | `GET /api/audit?q=&actor=&action=&outcome=&date_from=&date_to=&page=&per_page=` (admin), `GET /api/dashboard` |
+| Reports (CSV) | `GET /api/reports/security.csv` (admin), `/verification.csv`, `/backup-health.csv` |
+| Recovery | `/api/recovery/...` (simulations, restore tests, objectives, RPO/RTO report) |
 
-## Security decisions (for your report / threat model)
+## Security decisions (for the report / threat model)
 
-- Passwords: Werkzeug scrypt/PBKDF2 hashes, 10+ chars with letters and digits; login error is identical for unknown user / wrong password / locked account; dummy hash check equalises timing.
-- Lockout: 5 failed attempts (configurable) locks the account for 5 min; plus per-IP rate limit on login/upload/register.
-- Sessions: signed cookie, HttpOnly, SameSite=Lax, 30-minute expiry; user and role are re-read from the DB each request, so disabling a user or changing a role takes effect immediately; login rotates the session and CSRF token.
+- Passwords: Werkzeug scrypt/PBKDF2 hashes, 10-128 characters with letters and digits; the login error is identical for unknown user / wrong password / locked account; a dummy hash check equalises timing.
+- Lockout: 5 failed attempts (configurable) lock the account for 5 minutes; plus per-IP rate limits on login, upload, register, verify and report endpoints.
+- Sessions: signed cookie, HttpOnly, SameSite=Lax, 30-minute expiry; user and role are re-read from the database on every request, so disabling a user or changing a role applies immediately; login rotates the session and CSRF token.
 - CSRF: per-session token required on every non-GET request (form field or `X-CSRF-Token`).
-- Authorization: `roles_required(...)` on each route; denials return a generic 403 and are written to the audit log. Last active admin cannot be removed.
-- Uploads: extension allow-list, magic-byte/NUL check, 25 MB cap, empty files rejected, stored under a server-generated UUID name (user filename is display-only), file mode 0600, SHA-256 computed while streaming.
-- Register: only plain names that are listed in `fixtures/` are accepted, which rules out path traversal.
-- SQL: all queries parameterised; LIKE wildcards escaped. IDs in URLs are server-generated 32-hex values.
-- Output: Jinja auto-escaping; CSP forbids inline scripts/styles; `nosniff`, `X-Frame-Options: DENY`, `no-store`.
-- Errors: stable codes, no stack traces. Audit log is append-only (DB triggers block UPDATE/DELETE) and never stores passwords or file contents.
+- Authorization: `roles_required(...)` on each route; denials return a generic 403 and are written to the audit log. The last active admin cannot be removed.
+- Uploads: extension allow-list, magic-byte/NUL check, 25 MB cap, empty files rejected, stored under a server-generated name (the user's filename is display-only), file mode 0600, SHA-256 computed while streaming. Register accepts only plain names listed in `fixtures/` (no path traversal).
+- SQL: all queries parameterised; LIKE wildcards escaped. IDs in URLs are server-generated.
+- Output: Jinja auto-escaping; CSP forbids inline scripts/styles; `nosniff`, `X-Frame-Options: DENY`, `no-store`. CSV exports neutralise spreadsheet formulas (CSV injection).
+- Append-only records: the audit log and the verification history are protected by database triggers that block UPDATE and DELETE; neither stores passwords or file contents. Every report export and policy change is itself audited.
+- Errors: stable error codes, no stack traces.
+- Simulations never touch real backups: they work on copies in a separate vault folder and can be reverted.
 
-## Hooks for teammates
+## Testing
 
-`backups.sha256` is the baseline checksum for integrity verification, `backups.status` (default `registered`) can be set by the verifier, `backups.retention_days` + `created_at` give the retention expiry, and `app.audit.log(action, outcome, target, detail)` is the one function everyone should use for audit events.
+```powershell
+python -m pytest -q
+```
+
+176 tests cover authentication and roles, the catalogue, integrity and retention, retention policies,
+verification history, audit filters, reports, the dashboard, corruption simulation, restoration,
+RPO/RTO, and a smoke test that visits every page.
 
 ## Known limitations
 
-In-memory rate limiter resets on restart and is per process. Set `SESSION_COOKIE_SECURE=True` when served over HTTPS. No password-change screen yet.
+The in-memory rate limiter resets on restart and is per process. Set `SESSION_COOKIE_SECURE=True`
+when served over HTTPS. There is no password-change screen yet.

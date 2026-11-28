@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Verification history{% endblock %}
+{% block content %}
+<h1>Verification history</h1>
+<p>Every integrity check that has been run, with the expected and actual SHA-256. Times are UTC. This history is append-only and is kept even if a backup is deleted.</p>
+
+{% set f = result.filters %}
+<form method="get" class="filters" role="search">
+  <label for="backup_id" class="sr">Backup ID</label>
+  <input id="backup_id" name="backup_id" value="{{ f.backup_id }}" placeholder="Backup ID" maxlength="32">
+  <label for="status" class="sr">Result</label>
+  <select id="status" name="status">
+    <option value="">All results</option>
+    {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <label for="date_from">From</label><input id="date_from" type="date" name="date_from" value="{{ f.date_from }}">
+  <label for="date_to">To</label><input id="date_to" type="date" name="date_to" value="{{ f.date_to }}">
+  <button type="submit">Filter</button>
+  <a href="{{ url_for('verification.verification_page') }}">Clear</a>
+</form>
+
+<p>{{ result.total }} run(s). Page {{ result.page }} of {{ result.pages }}.</p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Time (UTC)</th><th>Backup</th><th>Result</th><th>Expected SHA-256</th><th>Actual SHA-256</th><th>Run by</th></tr></thead>
+  <tbody>
+  {% for r in result.rows %}
+    <tr>
+      <td>{{ r.verified_at }}</td>
+      <td>{% if r.filename %}<a href="{{ url_for('pages.backup_detail', public_id=r.backup_public_id) }}">{{ r.filename }}</a>{% else %}{{ r.backup_public_id }} (deleted){% endif %}</td>
+      <td>{{ r.status }}</td>
+      <td>{{ (r.expected_sha256 or "-")[:16] }}{% if r.expected_sha256 %}&hellip;{% endif %}</td>
+      <td>{{ (r.actual_sha256 or "-")[:16] }}{% if r.actual_sha256 %}&hellip;{% endif %}</td>
+      <td>{{ r.verified_by }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6">No verification runs match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if result.pages > 1 %}
+<p>
+  {% if result.page > 1 %}<a href="{{ url_for('verification.verification_page', page=result.page - 1, **base_args) }}">&larr; Previous</a>{% endif %}
+  {% if result.page < result.pages %}<a href="{{ url_for('verification.verification_page', page=result.page + 1, **base_args) }}">Next &rarr;</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

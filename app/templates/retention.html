@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Retention{% endblock %}
+{% block content %}
+<h1>Retention policies</h1>
+<p>A policy is a minimum retention period. Assign one to each asset, then run an expiry scan to see which backups are expired, expiring soon, or kept for less than their policy requires.</p>
+
+<div class="grid2">
+  <div class="card"><h2>Total</h2><p><strong>{{ overview.summary.total }}</strong></p></div>
+  <div class="card"><h2>Expired</h2><p><strong>{{ overview.summary.expired }}</strong></p></div>
+  <div class="card"><h2>Expiring within 7 days</h2><p><strong>{{ overview.summary.expiring_soon }}</strong></p></div>
+  <div class="card"><h2>Below policy</h2><p><strong>{{ overview.summary.below_policy }}</strong></p></div>
+</div>
+
+{% if g.user.role in ('admin', 'operator') %}
+<form method="post" action="{{ url_for('policies.scan_page') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit">Run expiry scan</button>
+</form>
+{% endif %}
+
+<h2>Policies</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Name</th><th>Retention (days)</th><th>Description</th><th>Assets using</th>{% if g.user.role == 'admin' %}<th>Manage</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for p in policies %}
+    <tr>
+      <td>{{ p.name }}</td><td>{{ p.retention_days }}</td><td>{{ p.description or "-" }}</td><td>{{ p.assets_using }}</td>
+      {% if g.user.role == 'admin' %}
+      <td>
+        <form method="post" action="{{ url_for('policies.policy_update_page', policy_id=p.id) }}" class="filters">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="sr" for="d{{ p.id }}">Retention days</label>
+          <input id="d{{ p.id }}" name="retention_days" type="number" min="1" max="3650" value="{{ p.retention_days }}">
+          <input type="hidden" name="description" value="{{ p.description }}">
+          <button type="submit">Update</button>
+        </form>
+        <form method="post" action="{{ url_for('policies.policy_delete_page', policy_id=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Delete</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="5">No policies yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if g.user.role == 'admin' %}
+<div class="card">
+  <h2>New policy</h2>
+  <form method="post" action="{{ url_for('policies.policy_create_page') }}" class="filters">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="sr" for="np_name">Name</label>
+    <input id="np_name" name="name" placeholder="Name (e.g. Finance 90 days)" maxlength="64" required>
+    <label class="sr" for="np_days">Retention days</label>
+    <input id="np_days" name="retention_days" type="number" min="1" max="3650" placeholder="Days" required>
+    <label class="sr" for="np_desc">Description</label>
+    <input id="np_desc" name="description" placeholder="Description (optional)" maxlength="200">
+    <button type="submit">Create policy</button>
+  </form>
+</div>
+{% endif %}
+
+{% if g.user.role in ('admin', 'operator') %}
+<div class="card">
+  <h2>Assign a policy to an asset</h2>
+  <form method="post" action="{{ url_for('policies.policy_assign_page') }}" class="filters">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="sr" for="as_asset">Asset</label>
+    <select id="as_asset" name="asset_id" required>
+      <option value="">Choose asset</option>
+      {% for a in assets %}<option value="{{ a.id }}">{{ a.name }}{% if a.policy_id %} (has policy){% endif %}</option>{% endfor %}
+    </select>
+    <label class="sr" for="as_policy">Policy</label>
+    <select id="as_policy" name="policy_id">
+      <option value="">No policy (unassign)</option>
+      {% for p in policies %}<option value="{{ p.id }}">{{ p.name }} ({{ p.retention_days }} days)</option>{% endfor %}
+    </select>
+    <button type="submit">Save assignment</button>
+  </form>
+</div>
+{% endif %}
+
+<h2>Expiry and compliance</h2>
+<form method="get" class="filters" role="search">
+  <label for="state" class="sr">State</label>
+  <select id="state" name="state">
+    <option value="">All states</option>
+    {% for s in states %}<option value="{{ s }}" {{ 'selected' if selected_state == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+  <a href="{{ url_for('policies.retention_page') }}">Clear</a>
+</form>
+<div class="scroll">
+<table>
+  <thead><tr><th>Backup</th><th>Asset</th><th>Retention</th><th>Expires (UTC)</th><th>Days left</th><th>State</th><th>Policy</th><th>Compliance</th></tr></thead>
+  <tbody>
+  {% for b in overview.backups %}
+    <tr>
+      <td><a href="{{ url_for('pages.backup_detail', public_id=b.backup_id) }}">{{ b.filename }}</a></td>
+      <td>{{ b.asset }}</td><td>{{ b.retention_days }} days</td><td>{{ b.expires_at }}</td>
+      <td>{{ b.days_remaining }}</td><td>{{ b.state }}</td>
+      <td>{% if b.policy %}{{ b.policy }} ({{ b.policy_days }} days){% else %}-{% endif %}</td>
+      <td>{{ b.compliance }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8">No backups match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p><a href="{{ url_for('verification.verification_page') }}">View verification history</a></p>
+{% endblock %}

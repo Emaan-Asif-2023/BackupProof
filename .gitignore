@@ -1,23 +1,22 @@
+# Python / virtual environments
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 
+# Secrets
 .env
 .env.*
 !.env.example
 
-instance/*.db
-instance/*.sqlite
-instance/*.sqlite3
-instance/secret.key
-instance/storage/
+# Runtime data created when the app runs (databases, uploaded backups, the secret key,
+# simulation vault, restore sandbox). Never commit these.
+instance/
 
+# Tools and editors
 .pytest_cache/
 .coverage
 htmlcov/
-
 .vscode/
-
 .DS_Store
 Thumbs.db

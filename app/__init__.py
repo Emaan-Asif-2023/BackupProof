@@ -6,7 +6,7 @@ import click
 from flask import Flask
 from werkzeug.exceptions import HTTPException
 
-from . import api, db, pages, security, services
+from . import api, dashboard, db, pages, policies, reports, security, services, verification_runs
 
 
 def create_app(test_config=None):
@@ -37,6 +37,11 @@ def create_app(test_config=None):
     app.after_request(security.set_security_headers)
     app.register_blueprint(api.bp)
     app.register_blueprint(pages.bp)
+    app.register_blueprint(dashboard.bp)
+    app.register_blueprint(reports.bp)
+    app.register_blueprint(policies.bp)
+    app.register_blueprint(verification_runs.bp)
+
 
     @app.context_processor
     def inject():
@@ -61,6 +66,10 @@ def create_app(test_config=None):
         return security.error_response(500, "internal_error", "Something went wrong.")
 
     _register_cli(app)
+
+    # Member 3: corruption simulation, restore testing, RPO/RTO (/recovery, /api/recovery)
+    from . import recovery
+    recovery.init_app(app)
     return app
 
 

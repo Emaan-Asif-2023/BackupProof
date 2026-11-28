@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}RPO / RTO report{% endblock %}
+{% block content %}
+{% set active = 'overview' %}{% include "recovery/_nav.html" %}
+
+<div class="head">
+  <h1>Recovery objectives (RPO / RTO)</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('recovery_api.report_csv', asset_id=asset_id or None) }}">Export CSV</a>
+    <a class="btn secondary" href="{{ url_for('recovery_api.report', asset_id=asset_id or None) }}" target="_blank" rel="noopener">JSON</a>
+  </div>
+</div>
+
+<section class="stats" aria-label="Summary">
+  <div class="stat"><span class="n">{{ report.summary.assets }}</span><span>assets</span></div>
+  <div class="stat ok"><span class="n">{{ report.summary.rpo_met }}</span><span>RPO met</span></div>
+  <div class="stat warn"><span class="n">{{ report.summary.rpo_at_risk }}</span><span>RPO at risk</span></div>
+  <div class="stat bad"><span class="n">{{ report.summary.rpo_breached }}</span><span>RPO breached</span></div>
+  <div class="stat ok"><span class="n">{{ report.summary.rto_met }}</span><span>RTO met</span></div>
+  <div class="stat bad"><span class="n">{{ report.summary.rto_breached }}</span><span>RTO breached</span></div>
+  <div class="stat"><span class="n">{{ report.summary.untested }}</span><span>never restore-tested</span></div>
+</section>
+
+<form method="get" class="filters" role="search">
+  <label for="asset_id" class="sr">Asset</label>
+  <select id="asset_id" name="asset_id">
+    <option value="">All assets</option>
+    {% for a in assets %}<option value="{{ a.id }}" {{ 'selected' if asset_id == a.id|string }}>{{ a.name }}</option>{% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+
+{% if report.assets %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th>Asset</th><th>RPO target</th><th>Current RPO</th><th>Verified RPO</th><th>Worst gap</th><th>RPO</th>
+    <th>RTO target</th><th>Measured RTO</th><th>RTO</th><th>Tests</th>
+  </tr></thead>
+  <tbody>
+  {% for r in report.assets %}
+    <tr>
+      <td><a href="{{ url_for('pages.backups', asset_id=r.asset_id) }}">{{ r.asset_name }}</a>
+          {% if r.objective_source == 'default' %}<br><small class="hint">default targets</small>{% endif %}</td>
+      <td>{{ r.rpo_objective_minutes }} min</td>
+      <td>{{ '%.1f'|format(r.current_rpo_minutes) ~ ' min' if r.current_rpo_minutes is not none else '—' }}</td>
+      <td>{{ '%.1f'|format(r.verified_rpo_minutes) ~ ' min' if r.verified_rpo_minutes is not none else 'not proven' }}</td>
+      <td>{{ '%.1f'|format(r.worst_gap_minutes) ~ ' min' if r.worst_gap_minutes is not none else '—' }}</td>
+      <td><span class="badge s-{{ r.rpo_status }}">{{ r.rpo_status|replace('_', ' ') }}</span></td>
+      <td>{{ r.rto_objective_minutes }} min</td>
+      <td>{{ '%.3f'|format(r.measured_rto_seconds) ~ ' s' if r.measured_rto_seconds is not none else '—' }}</td>
+      <td><span class="badge s-{{ r.rto_status }}">{{ r.rto_status }}</span></td>
+      <td>{{ r.restore_tests_passed }}/{{ r.restore_tests }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No assets yet.</p>
+{% endif %}
+
+{% if g.user.role == 'admin' and report.assets %}
+<section class="card">
+  <h2>Set recovery objectives</h2>
+  <p class="hint">RPO = maximum acceptable data loss. RTO = maximum acceptable time to restore. Minutes, 1–525600.</p>
+  {% for r in report.assets %}
+  <form method="post" action="{{ url_for('recovery.set_objective', asset_id=r.asset_id) }}" class="inline objective">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <span class="objective-name">{{ r.asset_name }}</span>
+    <label for="rpo-{{ r.asset_id }}" class="sr">RPO minutes for {{ r.asset_name }}</label>
+    <input id="rpo-{{ r.asset_id }}" name="rpo_minutes" type="number" min="1" max="525600" required value="{{ r.rpo_objective_minutes }}" placeholder="RPO min">
+    <label for="rto-{{ r.asset_id }}" class="sr">RTO minutes for {{ r.asset_name }}</label>
+    <input id="rto-{{ r.asset_id }}" name="rto_minutes" type="number" min="1" max="525600" required value="{{ r.rto_objective_minutes }}" placeholder="RTO min">
+    <button type="submit" class="small">Save</button>
+  </form>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card hint">
+  <h2>How these numbers are calculated</h2>
+  <ul>
+    <li><strong>Current RPO</strong>: time since the newest backup (assumes it is good).</li>
+    <li><strong>Verified RPO</strong>: time since the newest backup that passed a restore test — the data loss you can prove.</li>
+    <li><strong>Worst gap</strong>: largest interval between consecutive backups, including newest backup → now.</li>
+    <li><strong>Measured RTO</strong>: duration of the most recent restore test. A failed test counts as an RTO breach.</li>
+    <li>RPO is <em>at risk</em> when the newest backup is inside the target but has not been proven restorable.</li>
+  </ul>
+  <p>Generated {{ report.summary.generated_at }}</p>
+</section>
+{% endblock %}
