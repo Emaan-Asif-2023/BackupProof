@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p>Updated {{ d.generated_at }} (UTC).</p>
+
+<div class="grid2">
+  <div class="card"><h2>Total backups</h2><p><strong>{{ d.totals.backups }}</strong></p></div>
+  <div class="card"><h2>Expired (past retention)</h2><p><strong>{{ d.totals.expired }}</strong></p></div>
+  <div class="card"><h2>Verified</h2><p><strong>{{ d.health.verified }}</strong></p></div>
+  <div class="card"><h2>Corrupted</h2><p><strong>{{ d.health.corrupted }}</strong></p></div>
+  <div class="card"><h2>Missing</h2><p><strong>{{ d.health.missing }}</strong></p></div>
+  <div class="card"><h2>Not yet verified</h2><p><strong>{{ d.health.unverified }}</strong></p></div>
+</div>
+
+{% if g.user.role == 'admin' %}
+<h2>Security alerts</h2>
+<p>{{ d.alerts_24h }} failure or denied event(s) in the last 24 hours. Showing the latest 10.</p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Outcome</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for a in d.recent_alerts %}
+    <tr><td>{{ a.ts }}</td><td>{{ a.actor }}</td><td>{{ a.action }}</td><td>{{ a.outcome }}</td>
+        <td>{{ a.target or "-" }}</td><td>{{ a.detail or "-" }}</td><td>{{ a.ip or "-" }}</td></tr>
+  {% else %}
+    <tr><td colspan="7">No security alerts.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<h2>Recent verification history</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Time (UTC)</th><th>Backup</th><th>Result</th><th>Run by</th></tr></thead>
+  <tbody>
+  {% for h in d.verification_history %}
+    <tr><td>{{ h.ts }}</td>
+        <td>{% if h.filename %}<a href="{{ url_for('pages.backup_detail', public_id=h.backup_id) }}">{{ h.filename }}</a>{% else %}{{ h.backup_id }}{% endif %}</td>
+        <td>{{ h.status }}</td><td>{{ h.actor }}</td></tr>
+  {% else %}
+    <tr><td colspan="4">No verifications have been run yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
