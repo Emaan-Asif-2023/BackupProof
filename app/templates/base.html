@@ -16,6 +16,7 @@
   <nav aria-label="Main">
     <a href="{{ url_for('pages.backups') }}">Backups</a>
     <a href="{{ url_for('pages.assets') }}">Assets</a>
+    <a href="{{ url_for('recovery.overview') }}">Recovery</a>
 
     {% if g.user.role == 'admin' %}
       <a href="{{ url_for('pages.admin_users') }}">Users</a>

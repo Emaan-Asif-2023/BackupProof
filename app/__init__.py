@@ -61,6 +61,10 @@ def create_app(test_config=None):
         return security.error_response(500, "internal_error", "Something went wrong.")
 
     _register_cli(app)
+
+    # Member 3: corruption simulation, restore testing, RPO/RTO (/recovery, /api/recovery)
+    from . import recovery
+    recovery.init_app(app)
     return app
 
 
