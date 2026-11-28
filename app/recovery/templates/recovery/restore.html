@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Restore testing{% endblock %}
+{% block content %}
+{% set active = 'restore' %}{% include "recovery/_nav.html" %}
+
+<h1>Backup restoration testing</h1>
+<p class="hint">A restore test copies the backup into an isolated sandbox, re-hashes the restored copy,
+compares it with the SHA-256 and size baseline, and checks the data is readable for its format
+(CSV rows/columns, SQL statements, ZIP/TAR/GZ archives). The sandbox is removed afterwards.</p>
+
+<section class="card">
+  <h2>Backups</h2>
+  {% if backups %}
+  <div class="scroll">
+  <table>
+    <thead><tr><th>File</th><th>Asset</th><th>Size</th><th>Added</th>{% if g.user.role in ('admin', 'operator') %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for b in backups %}
+      <tr>
+        <td><a href="{{ url_for('pages.backup_detail', public_id=b.public_id) }}">{{ b.original_filename }}</a></td>
+        <td>{{ b.asset_name }}</td>
+        <td>{{ '{:,}'.format(b.size_bytes) }} B</td>
+        <td>{{ b.created_at }}</td>
+        {% if g.user.role in ('admin', 'operator') %}
+        <td>
+          <form method="post" action="{{ url_for('recovery.run_restore', backup_id=b.public_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="small">Run restore test</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="empty">No backups in the catalogue yet.</p>{% endif %}
+</section>
+
+<div class="head">
+  <h2>Restore test history</h2>
+  <a class="btn secondary" href="{{ url_for('recovery_api.restore_tests_csv', asset_id=asset_id or None, outcome=outcome or None) }}">Export CSV</a>
+</div>
+<form method="get" class="filters" role="search">
+  <label for="asset_id" class="sr">Asset</label>
+  <select id="asset_id" name="asset_id">
+    <option value="">All assets</option>
+    {% for a in assets %}<option value="{{ a.id }}" {{ 'selected' if asset_id == a.id|string }}>{{ a.name }}</option>{% endfor %}
+  </select>
+  <label for="outcome" class="sr">Outcome</label>
+  <select id="outcome" name="outcome">
+    <option value="">Any outcome</option>
+    <option value="passed" {{ 'selected' if outcome == 'passed' }}>Passed</option>
+    <option value="failed" {{ 'selected' if outcome == 'failed' }}>Failed</option>
+  </select>
+  <button type="submit">Filter</button>
+</form>
+
+{% if tests %}
+<div class="scroll">
+<table>
+  <thead><tr><th>When</th><th>Backup</th><th>Asset</th><th>Result</th><th>Checksum</th><th>Data check</th><th>Duration</th><th>By</th></tr></thead>
+  <tbody>
+  {% for t in tests %}
+    <tr>
+      <td><a href="{{ url_for('recovery.restore_detail', test_id=t.public_id) }}">{{ t.started_at }}</a></td>
+      <td>{{ t.backup_filename }}</td>
+      <td>{{ t.asset_name }}</td>
+      <td><span class="badge s-{{ t.outcome }}">{{ t.outcome }}</span></td>
+      <td>{{ 'match' if t.hash_match else 'MISMATCH' if t.actual_sha256 else 'missing' }}</td>
+      <td>{{ t.structure_check|replace('_', ' ') }}</td>
+      <td>{{ t.duration_ms }} ms</td>
+      <td>{{ t.created_by }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="empty">No restore tests yet.</p>{% endif %}
+{% endblock %}

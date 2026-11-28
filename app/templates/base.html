@@ -17,9 +17,12 @@
     <a href="{{ url_for('dashboard.dashboard_page') }}">Dashboard</a>
     <a href="{{ url_for('pages.backups') }}">Backups</a>
     <a href="{{ url_for('pages.assets') }}">Assets</a>
+    <a href="{{ url_for('policies.retention_page') }}">Retention</a>
+    <a href="{{ url_for('verification.verification_page') }}">Verification</a>
     {% if g.user.role in ('admin', 'operator') %}
       <a href="{{ url_for('reports.reports_page') }}">Reports</a>
     {% endif %}
+    <a href="{{ url_for('recovery.overview') }}">Recovery</a>
 
     {% if g.user.role == 'admin' %}
       <a href="{{ url_for('pages.admin_users') }}">Users</a>

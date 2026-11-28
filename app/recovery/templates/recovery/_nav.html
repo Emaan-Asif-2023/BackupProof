@@ -1,0 +1,8 @@
+<link rel="stylesheet" href="{{ url_for('recovery.static', filename='recovery.css') }}">
+<nav class="subnav" aria-label="Recovery">
+  <a href="{{ url_for('recovery.overview') }}" {% if active == 'overview' %}aria-current="page"{% endif %}>RPO / RTO report</a>
+  <a href="{{ url_for('recovery.restore') }}" {% if active == 'restore' %}aria-current="page"{% endif %}>Restore testing</a>
+  {% if g.user.role in ('admin', 'operator') %}
+  <a href="{{ url_for('recovery.simulations') }}" {% if active == 'simulations' %}aria-current="page"{% endif %}>Attack simulations</a>
+  {% endif %}
+</nav>
