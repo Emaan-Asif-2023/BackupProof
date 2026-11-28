@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<p>Download CSV reports (UTF-8, opens in Excel or Google Sheets). Each download is recorded in the audit log. Exports are limited to {{ limit }} rows.</p>
+
+{% if g.user.role == 'admin' %}
+<div class="card">
+  <h2>Security report (audit log)</h2>
+  <p>All recorded security activity. Use the filters to narrow it down.</p>
+  <form method="get" action="{{ url_for('reports.security_report') }}" class="filters">
+    <label for="r_q" class="sr">Search</label>
+    <input id="r_q" name="q" placeholder="Search text" maxlength="100">
+    <label for="r_actor" class="sr">Actor</label>
+    <input id="r_actor" name="actor" placeholder="Actor (exact)" maxlength="64">
+    <label for="r_action" class="sr">Action</label>
+    <select id="r_action" name="action">
+      <option value="">All actions</option>
+      {% for a in actions %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+    </select>
+    <label for="r_outcome" class="sr">Outcome</label>
+    <select id="r_outcome" name="outcome">
+      <option value="">All outcomes</option>
+      {% for o in outcomes %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+    </select>
+    <label for="r_from">From</label><input id="r_from" type="date" name="date_from">
+    <label for="r_to">To</label><input id="r_to" type="date" name="date_to">
+    <button type="submit">Download CSV</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Verification report</h2>
+  <p>Every integrity verification run: which backup, the result, who ran it and when.</p>
+  <form method="get" action="{{ url_for('reports.verification_report') }}" class="filters">
+    <label for="v_outcome" class="sr">Outcome</label>
+    <select id="v_outcome" name="outcome">
+      <option value="">All outcomes</option>
+      {% for o in outcomes %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+    </select>
+    <label for="v_from">From</label><input id="v_from" type="date" name="date_from">
+    <label for="v_to">To</label><input id="v_to" type="date" name="date_to">
+    <button type="submit">Download CSV</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Backup health report</h2>
+  <p>One row per backup: baseline SHA-256, retention and expiry, and the latest verification result.</p>
+  <a class="btn" href="{{ url_for('reports.backup_health_report') }}">Download CSV</a>
+</div>
+{% endblock %}

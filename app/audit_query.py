@@ -6,6 +6,7 @@ from .db import get_db
 
 OUTCOMES = ("success", "failure", "denied")
 DEFAULT_PER_PAGE = 50
+EXPORT_LIMIT = 10000
 MAX_PER_PAGE = 200
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -105,3 +106,20 @@ def search_audit(args):
 def distinct_actions():
     rows = get_db().execute("SELECT DISTINCT action FROM audit_log ORDER BY action").fetchall()
     return [r[0] for r in rows]
+
+
+def export_rows(args, force_action=None, limit=None):
+    """All rows matching the filters (no paging), newest first, capped for safety.
+
+    Returns (rows, truncated, filters). Read-only.
+    """
+    limit = EXPORT_LIMIT if limit is None else limit
+    f = parse_filters(args)
+    if force_action:
+        f["action"] = force_action
+    where, params = _where(f)
+    rows = get_db().execute(
+        "SELECT id, ts, actor, action, outcome, target, detail, ip FROM audit_log"
+        + where + " ORDER BY id DESC LIMIT ?", params + [limit + 1],
+    ).fetchall()
+    return [dict(r) for r in rows[:limit]], len(rows) > limit, f

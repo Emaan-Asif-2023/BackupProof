@@ -17,6 +17,9 @@
     <a href="{{ url_for('dashboard.dashboard_page') }}">Dashboard</a>
     <a href="{{ url_for('pages.backups') }}">Backups</a>
     <a href="{{ url_for('pages.assets') }}">Assets</a>
+    {% if g.user.role in ('admin', 'operator') %}
+      <a href="{{ url_for('reports.reports_page') }}">Reports</a>
+    {% endif %}
 
     {% if g.user.role == 'admin' %}
       <a href="{{ url_for('pages.admin_users') }}">Users</a>
