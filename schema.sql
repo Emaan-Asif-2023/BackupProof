@@ -54,27 +54,40 @@ CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
 
 
-INSERT OR IGNORE INTO users
-    (username, password_hash, role, is_active)
-VALUES
-    ('admin',
-     'pbkdf2:sha256:600000$BackupProofAdminSalt$4ef3f8e23925cb5ff2c472e3875377eda703def7ce496e2d0b21ad9dc71de337',
-     'admin',
-     1);
+-- ---------------------------------------------------------------------------
+-- Member 2: retention policies, asset assignments and saved verification runs
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS retention_policies (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+    retention_days INTEGER NOT NULL CHECK (retention_days BETWEEN 1 AND 3650),
+    description    TEXT    NOT NULL DEFAULT '',
+    created_by     INTEGER NOT NULL REFERENCES users(id),
+    created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
 
+CREATE TABLE IF NOT EXISTS asset_policies (
+    asset_id    INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+    policy_id   INTEGER NOT NULL REFERENCES retention_policies(id) ON DELETE RESTRICT,
+    assigned_by INTEGER NOT NULL REFERENCES users(id),
+    assigned_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
 
-INSERT OR IGNORE INTO users
-    (username, password_hash, role, is_active)
-VALUES
-    ('operator',
-     'pbkdf2:sha256:600000$BackupProofOperatorSalt$382f013e6feca5cd378dc690a577bc3804df24c899e01a555b25b4fa62564856',
-     'operator',
-     1);
+-- One row per integrity verification. No foreign key to backups on purpose:
+-- the history must survive deletion of the backup it describes. Append-only.
+CREATE TABLE IF NOT EXISTS verification_runs (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    backup_public_id TEXT NOT NULL,
+    status           TEXT NOT NULL CHECK (status IN ('verified', 'missing', 'corrupted')),
+    expected_sha256  TEXT,
+    actual_sha256    TEXT,
+    reason           TEXT,
+    verified_by      TEXT NOT NULL,
+    verified_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS idx_verification_runs_backup ON verification_runs(backup_public_id);
 
-INSERT OR IGNORE INTO users
-    (username, password_hash, role, is_active)
-VALUES
-    ('viewer',
-     'pbkdf2:sha256:600000$BackupProofViewerSalt$93f9256166d7750fbb98838329b1da32e108c51235fe776af87cf637ad586cd5',
-     'viewer',
-     1);
+CREATE TRIGGER IF NOT EXISTS verification_runs_no_update BEFORE UPDATE ON verification_runs
+BEGIN SELECT RAISE(ABORT, 'verification_runs is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS verification_runs_no_delete BEFORE DELETE ON verification_runs
+BEGIN SELECT RAISE(ABORT, 'verification_runs is append-only'); END;

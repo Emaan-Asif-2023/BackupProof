@@ -1,0 +1,6 @@
+# Keep line endings consistent between Windows and Linux/macOS (removes the LF/CRLF warnings).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.db binary

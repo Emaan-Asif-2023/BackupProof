@@ -6,7 +6,7 @@ import click
 from flask import Flask
 from werkzeug.exceptions import HTTPException
 
-from . import api, dashboard, db, pages, reports, security, services
+from . import api, dashboard, db, pages, policies, reports, security, services, verification_runs
 
 
 def create_app(test_config=None):
@@ -39,7 +39,9 @@ def create_app(test_config=None):
     app.register_blueprint(pages.bp)
     app.register_blueprint(dashboard.bp)
     app.register_blueprint(reports.bp)
-    
+    app.register_blueprint(policies.bp)
+    app.register_blueprint(verification_runs.bp)
+
 
     @app.context_processor
     def inject():
