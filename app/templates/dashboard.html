@@ -15,7 +15,7 @@
 
 {% if g.user.role == 'admin' %}
 <h2>Security alerts</h2>
-<p>{{ d.alerts_24h }} failure or denied event(s) in the last 24 hours. Showing the latest 10.</p>
+<p>{{ d.alerts_24h }} failure or denied event(s) in the last 24 hours. Showing the latest 10. <a href="{{ url_for('pages.audit_logs', outcome='failure') }}">View failures</a> · <a href="{{ url_for('pages.audit_logs', outcome='denied') }}">View denied</a></p>
 <div class="scroll">
 <table>
   <thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Outcome</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>

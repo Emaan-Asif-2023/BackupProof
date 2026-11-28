@@ -2,7 +2,7 @@
 from flask import (Blueprint, current_app, flash, g, redirect, render_template, request,
                    session, url_for)
 
-from . import audit, security, services
+from . import audit, audit_query, security, services
 from .security import login_required, rate_limit, roles_required
 from .db import get_db
 
@@ -191,19 +191,18 @@ def admin_user_update(user_id):
 @bp.get("/audit")
 @roles_required("admin")
 def audit_logs():
-    db = get_db()
-
-    logs = db.execute(
-        """
-        SELECT id, ts, actor, action,
-               outcome, target, detail, ip
-        FROM audit_log
-        ORDER BY id DESC
-        LIMIT 100
-        """
-    ).fetchall()
-
+    try:
+        result = audit_query.search_audit(request.args)
+    except audit_query.FilterError as e:
+        flash(str(e), "error")
+        result = audit_query.search_audit({})
+    base_args = {k: v for k, v in result["filters"].items() if v}
+    if result["per_page"] != audit_query.DEFAULT_PER_PAGE:
+        base_args["per_page"] = result["per_page"]
     return render_template(
         "audit_logs.html",
-        logs=logs
+        result=result,
+        base_args=base_args,
+        actions=audit_query.distinct_actions(),
+        outcomes=audit_query.OUTCOMES,
     )

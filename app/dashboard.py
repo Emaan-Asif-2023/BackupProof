@@ -1,10 +1,11 @@
 """Member 4: dashboard page and JSON API (backup health, security alerts, verification history)."""
 from datetime import datetime, timezone
 
-from flask import Blueprint, g, jsonify, render_template
+from flask import Blueprint, g, jsonify, render_template, request
 
 from .db import get_db
-from .security import login_required
+from . import audit_query
+from .security import error_response, login_required, roles_required
 
 bp = Blueprint("dashboard", __name__)
 
@@ -99,3 +100,13 @@ def dashboard_page():
 @login_required
 def dashboard_api():
     return jsonify(build_dashboard(g.user["role"] == "admin"))
+
+
+@bp.get("/api/audit")
+@roles_required("admin")
+def audit_api():
+    """Filtered, paginated audit log. Query: q, actor, action, outcome, date_from, date_to, page, per_page."""
+    try:
+        return jsonify(audit_query.search_audit(request.args))
+    except audit_query.FilterError as e:
+        return error_response(400, "invalid_filter", str(e))

@@ -1,38 +1,62 @@
 {% extends "base.html" %}
-
+{% block title %}Audit Logs{% endblock %}
 {% block content %}
-<h2>Audit Logs</h2>
+<h1>Audit Logs</h1>
+<p>Append-only record of security activity. Times are UTC.</p>
 
-<p>Latest 100 recorded system activities.</p>
+{% set f = result.filters %}
+<form method="get" class="filters" role="search">
+  <label for="q" class="sr">Search</label>
+  <input id="q" name="q" value="{{ f.q }}" placeholder="Search actor, action, target, details" maxlength="100">
 
+  <label for="actor" class="sr">Actor</label>
+  <input id="actor" name="actor" value="{{ f.actor }}" placeholder="Actor (exact)" maxlength="64">
+
+  <label for="action" class="sr">Action</label>
+  <select id="action" name="action">
+    <option value="">All actions</option>
+    {% for a in actions %}<option value="{{ a }}" {{ 'selected' if f.action == a }}>{{ a }}</option>{% endfor %}
+  </select>
+
+  <label for="outcome" class="sr">Outcome</label>
+  <select id="outcome" name="outcome">
+    <option value="">All outcomes</option>
+    {% for o in outcomes %}<option value="{{ o }}" {{ 'selected' if f.outcome == o }}>{{ o }}</option>{% endfor %}
+  </select>
+
+  <label for="date_from">From</label>
+  <input id="date_from" type="date" name="date_from" value="{{ f.date_from }}">
+  <label for="date_to">To</label>
+  <input id="date_to" type="date" name="date_to" value="{{ f.date_to }}">
+
+  <button type="submit">Filter</button>
+  <a href="{{ url_for('pages.audit_logs') }}">Clear</a>
+</form>
+
+<p>{{ result.total }} matching record(s). Page {{ result.page }} of {{ result.pages }}.</p>
+
+<div class="scroll">
 <table>
-    <thead>
-        <tr>
-            <th>Time</th>
-            <th>Actor</th>
-            <th>Action</th>
-            <th>Outcome</th>
-            <th>Target</th>
-            <th>Details</th>
-            <th>IP Address</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for log in logs %}
-        <tr>
-            <td>{{ log.ts }}</td>
-            <td>{{ log.actor }}</td>
-            <td>{{ log.action }}</td>
-            <td>{{ log.outcome }}</td>
-            <td>{{ log.target or "-" }}</td>
-            <td>{{ log.detail or "-" }}</td>
-            <td>{{ log.ip or "-" }}</td>
-        </tr>
-        {% else %}
-        <tr>
-            <td colspan="7">No audit logs found.</td>
-        </tr>
-        {% endfor %}
-    </tbody>
+  <thead>
+    <tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Outcome</th><th>Target</th><th>Details</th><th>IP Address</th></tr>
+  </thead>
+  <tbody>
+    {% for log in result.rows %}
+    <tr>
+      <td>{{ log.ts }}</td><td>{{ log.actor }}</td><td>{{ log.action }}</td><td>{{ log.outcome }}</td>
+      <td>{{ log.target or "-" }}</td><td>{{ log.detail or "-" }}</td><td>{{ log.ip or "-" }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7">No audit logs match these filters.</td></tr>
+    {% endfor %}
+  </tbody>
 </table>
+</div>
+
+{% if result.pages > 1 %}
+<p>
+  {% if result.page > 1 %}<a href="{{ url_for('pages.audit_logs', page=result.page - 1, **base_args) }}">&larr; Previous</a>{% endif %}
+  {% if result.page < result.pages %}<a href="{{ url_for('pages.audit_logs', page=result.page + 1, **base_args) }}">Next &rarr;</a>{% endif %}
+</p>
+{% endif %}
 {% endblock %}
