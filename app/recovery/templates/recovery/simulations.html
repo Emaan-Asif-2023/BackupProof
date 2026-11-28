@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Attack simulations{% endblock %}
+{% block content %}
+{% set active = 'simulations' %}{% include "recovery/_nav.html" %}
+
+<h1>Safe attack simulations</h1>
+<p class="hint">Simulations damage or remove a stored backup file the way ransomware or an insider would,
+so you can confirm that integrity verification and restore testing detect it. A verified copy of the
+original is kept in a private vault first, and every simulation can be reverted.</p>
+
+{% if g.user.role == 'admin' %}
+<div class="grid2">
+<section class="card">
+  <h2>Corruption / missing-file simulation</h2>
+  <form method="post" action="{{ url_for('recovery.run_simulation') }}" data-confirm="Apply this simulated attack to the stored backup file? (It can be reverted.)">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="sim-backup">Backup</label>
+    <select id="sim-backup" name="backup_id" required>
+      {% for b in backups %}<option value="{{ b.public_id }}">{{ b.original_filename }} · {{ b.asset_name }} · {{ b.created_at }}</option>{% endfor %}
+    </select>
+    <label for="sim-kind">Attack</label>
+    <select id="sim-kind" name="kind" required>
+      {% for k, desc in kinds.items() %}<option value="{{ k }}">{{ k|replace('_', ' ') }} — {{ desc }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="danger" {{ 'disabled' if not backups }}>Run simulation</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Unauthorized deletion attempt</h2>
+  <p class="hint">Calls the real delete control as a simulated attacker. If policy would actually allow the delete, nothing is deleted and the exposure is reported.</p>
+  <form method="post" action="{{ url_for('recovery.unauthorized_delete') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="del-backup">Backup</label>
+    <select id="del-backup" name="backup_id" required>
+      {% for b in backups %}<option value="{{ b.public_id }}">{{ b.original_filename }} · {{ b.asset_name }}</option>{% endfor %}
+    </select>
+    <label for="del-scenario">Scenario</label>
+    <select id="del-scenario" name="scenario" required>
+      {% for k, desc in scenarios.items() %}<option value="{{ k }}">{{ desc }}</option>{% endfor %}
+    </select>
+    <button type="submit" {{ 'disabled' if not backups }}>Attempt deletion</button>
+  </form>
+</section>
+</div>
+{% else %}
+<p class="flash">Only admins can run simulations. You can review past results below.</p>
+{% endif %}
+
+<h2>Simulation history</h2>
+<form method="get" class="filters">
+  <label for="status" class="sr">Status</label>
+  <select id="status" name="status">
+    <option value="">Any status</option>
+    {% for s in ('active', 'reverted', 'blocked', 'allowed', 'failed') %}
+    <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+
+{% if sims %}
+<div class="scroll">
+<table>
+  <thead><tr><th>When</th><th>Backup</th><th>Type</th><th>Status</th><th>Detail</th><th>By</th><th></th></tr></thead>
+  <tbody>
+  {% for s in sims %}
+    <tr>
+      <td>{{ s.created_at }}</td>
+      <td><a href="{{ url_for('pages.backup_detail', public_id=s.backup_public_id) }}">{{ s.backup_filename }}</a></td>
+      <td>{{ (s.scenario or s.kind)|replace('_', ' ') }}</td>
+      <td><span class="badge s-{{ s.status }}">{{ s.status }}</span></td>
+      <td>{{ s.detail }}{% if s.reverted_at %}<br><small class="hint">reverted by {{ s.reverted_by }} at {{ s.reverted_at }}</small>{% endif %}</td>
+      <td>{{ s.created_by }}</td>
+      <td>
+        {% if s.revertible and g.user.role == 'admin' %}
+        <form method="post" action="{{ url_for('recovery.revert_simulation', sim_id=s.public_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="small">Revert</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="empty">No simulations yet.</p>{% endif %}
+{% endblock %}
