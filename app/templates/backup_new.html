@@ -8,7 +8,7 @@
 <div class="grid2">
 <section class="card">
   <h2>Upload a file</h2>
-  <form method="post" enctype="multipart/form-data">
+  <form method="post" enctype="multipart/form-data" data-loading="Uploading backup" data-loading-text="Uploading your file and calculating its checksum…">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="mode" value="upload">
     <label for="file">Backup file (max 25 MB)</label>
@@ -27,7 +27,7 @@
   <h2>Register an existing file</h2>
   <p class="hint">Files from the approved source folder (<code>fixtures/</code>).</p>
   {% if sources %}
-  <form method="post">
+  <form method="post" data-loading="Registering backup" data-loading-text="Copying the file and calculating its checksum…">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="mode" value="register">
     <label for="source_file">Source file</label>
@@ -42,6 +42,26 @@
   </form>
   {% else %}<p class="empty">No files in the source folder.</p>{% endif %}
 </section>
+</div>
+
+<div class="loader" id="loader" role="alertdialog" aria-modal="true" aria-labelledby="loader-title" aria-describedby="loader-status" hidden>
+  <div class="window">
+    <div class="titlebar">
+      <span class="title" id="loader-title">Adding backup</span>
+      <span class="winbtns" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <div class="loader-body">
+      <div class="xfer" aria-hidden="true">
+        <div class="end"><svg class="sprite" viewBox="0 0 16 11"><use href="#folder"/></svg>Source<small>Your file</small></div>
+        <div class="path"><svg class="sprite file" viewBox="0 0 10 10"><use href="#file"/></svg></div>
+        <div class="end"><svg class="sprite" viewBox="0 0 16 11"><use href="#folder"/></svg>Destination<small>Backup store</small></div>
+      </div>
+      <p class="status" id="loader-status" role="status">Working&hellip;</p>
+      <div class="meter" aria-hidden="true"><i></i></div>
+      <p class="hint">Keep this page open until it finishes. Larger files take longer.</p>
+      <div class="foot"><button type="button" class="btn secondary" id="loader-cancel">Cancel</button></div>
+    </div>
+  </div>
 </div>
 {% endif %}
 {% endblock %}

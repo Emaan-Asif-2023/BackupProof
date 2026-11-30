@@ -1,44 +1,42 @@
-{% macro nav(label, endpoint, prefix) -%}
-<a href="{{ url_for(endpoint) }}"{% if request.endpoint and request.endpoint.startswith(prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
-{%- endmacro %}
 {% macro heart(extra="") -%}
 <svg class="heart {{ extra }}" viewBox="0 0 7 6" aria-hidden="true" focusable="false"><use href="#heart"/></svg>
 {%- endmacro %}
+{% macro logo(extra="") -%}
+<svg class="logo {{ extra }}" viewBox="0 0 20 14" aria-hidden="true" focusable="false"><use href="#logo"/></svg>
+{%- endmacro %}
+{% set nav_items = [
+  ("Dashboard", "dashboard.dashboard_page", "dashboard.", None),
+  ("Backups", "pages.backups", "pages.backup", None),
+  ("Assets", "pages.assets", "pages.asset", None),
+  ("Retention", "policies.retention_page", "policies.", None),
+  ("Verification", "verification.verification_page", "verification.", None),
+  ("Reports", "reports.reports_page", "reports.", ("admin", "operator")),
+  ("Recovery", "recovery.overview", "recovery.", None),
+  ("Users", "pages.admin_users", "pages.admin", ("admin",)),
+  ("Audit Logs", "pages.audit_logs", "pages.audit", ("admin",)),
+] %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}BackupProof{% endblock %} · BackupProof</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  {# Preload so the pixel font is ready before first paint (stops the fallback-font flash on every page) #}
+  <link rel="preload" href="{{ url_for('static', filename='fonts/jersey-10-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
-<svg class="svg-defs" aria-hidden="true" focusable="false">
-  <symbol id="heart" viewBox="0 0 7 6">
-    <rect x="1" y="0" width="2" height="1"/><rect x="4" y="0" width="2" height="1"/>
-    <rect x="0" y="1" width="7" height="2"/>
-    <rect x="1" y="3" width="5" height="1"/><rect x="2" y="4" width="3" height="1"/><rect x="3" y="5" width="1" height="1"/>
-  </symbol>
-</svg>
+{% include "_sprites.html" %}
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-  <a class="brand" href="{{ url_for('pages.index') }}">{{ heart() }}BackupProof</a>
+  <a class="brand" href="{{ url_for('pages.index') }}">{{ logo() }}BackupProof</a>
   {% if g.user %}
   <nav aria-label="Main">
-    {{ nav("Dashboard", "dashboard.dashboard_page", "dashboard.") }}
-    {{ nav("Backups", "pages.backups", "pages.backup") }}
-    {{ nav("Assets", "pages.assets", "pages.asset") }}
-    {{ nav("Retention", "policies.retention_page", "policies.") }}
-    {{ nav("Verification", "verification.verification_page", "verification.") }}
-    {% if g.user.role in ('admin', 'operator') %}
-      {{ nav("Reports", "reports.reports_page", "reports.") }}
-    {% endif %}
-    {{ nav("Recovery", "recovery.overview", "recovery.") }}
-    {% if g.user.role == 'admin' %}
-      {{ nav("Users", "pages.admin_users", "pages.admin") }}
-      {{ nav("Audit Logs", "pages.audit_logs", "pages.audit") }}
-    {% endif %}
+    {% for label, endpoint, prefix, roles in nav_items if roles is none or g.user.role in roles %}
+    <a href="{{ url_for(endpoint) }}"{% if request.endpoint and request.endpoint.startswith(prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
   </nav>
 
   <form method="post" action="{{ url_for('pages.logout') }}" class="who">
@@ -49,10 +47,14 @@
   {% endif %}
 </header>
 
-<div class="window {% block winclass %}{% endblock %}">
-  <div class="titlebar" aria-hidden="true">
-    <span class="title">BackupProof / {{ self.title() }}</span>
-    <span class="winbtns"><i></i><i></i><i></i></span>
+<div class="window {% block winclass %}{% endblock %}" id="appwin">
+  <div class="titlebar">
+    <span class="title" aria-hidden="true">BackupProof / {{ self.title() }}</span>
+    <span class="winbtns">
+      <button type="button" class="wb" data-win="min" aria-label="Roll up window" title="Roll up"></button>
+      <button type="button" class="wb" data-win="max" aria-label="Make window full width" aria-pressed="false" title="Full width"></button>
+      <button type="button" class="wb wb-close" data-win="close" aria-label="Close window to taskbar" title="Close to taskbar"></button>
+    </span>
   </div>
   <main id="main">
     {% with msgs = get_flashed_messages(with_categories=true) %}
@@ -64,14 +66,27 @@
 
 <footer class="taskbar">
   {% if g.user %}
-    <a class="start" href="{{ url_for('dashboard.dashboard_page') }}">{{ heart() }}Start</a>
-    <span class="spacer"></span>
-    <span class="tray">{{ g.user.username }} · {{ g.user.role }}</span>
+  <details class="startmenu">
+    <summary class="start">{{ logo("mini") }}Start</summary>
+    <div class="menu">
+      <p class="menu-title">BackupProof</p>
+      {% for label, endpoint, prefix, roles in nav_items if roles is none or g.user.role in roles %}
+      <a href="{{ url_for(endpoint) }}"{% if request.endpoint and request.endpoint.startswith(prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      <hr>
+      <form method="post" action="{{ url_for('pages.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="menu-out">Log out</button>
+      </form>
+    </div>
+  </details>
   {% else %}
-    <span class="start">{{ heart() }}BackupProof</span>
-    <span class="spacer"></span>
-    <span class="tray">Can we trust our backups?</span>
+  <span class="start">{{ logo("mini") }}BackupProof</span>
   {% endif %}
+  <button type="button" class="task" id="taskwin" hidden>{{ self.title() }}</button>
+  <span class="spacer"></span>
+  {% if g.user %}<span class="tray">{{ g.user.username }} · {{ g.user.role }}</span>
+  {% else %}<span class="tray">Can we trust our backups?</span>{% endif %}
 </footer>
 </body>
 </html>

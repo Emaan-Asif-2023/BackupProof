@@ -130,6 +130,14 @@ It uses a fixed 10-colour palette (listed at the top of `style.css`) and picks t
 The pixel font is **Jersey 10** (SIL Open Font License 1.1, licence in `app/static/fonts/`). It is bundled locally
 because the Content-Security-Policy only allows fonts, styles and scripts from this site (no CDN, no inline styles).
 
+Interface details (all in `app/static/app.js`, no inline scripts): the Start button opens a menu of every page, the three
+title-bar buttons roll the window up, make it full width, or close it to the taskbar, date fields get a pixel calendar
+(they still submit `YYYY-MM-DD`), and the Add backup forms show a "copying files" window while they run. Dropdown lists
+are styled in browsers that support `appearance: base-select` (Chrome 135+) and fall back to a normal list elsewhere.
+The pixel cloud logo and the folder/file icons are defined once in `app/templates/_sprites.html`. Static files get their
+own cache headers (the font is cached for a year) so pages no longer flash a fallback font between clicks; every other
+response stays `no-store`.
+
 ## Known limitations
 
 The in-memory rate limiter resets on restart and is per process. Set `SESSION_COOKIE_SECURE=True`

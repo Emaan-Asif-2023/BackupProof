@@ -129,5 +129,11 @@ def set_security_headers(resp):
         "default-src 'self'; style-src 'self'; script-src 'self'; "
         "frame-ancestors 'none'; form-action 'self'"
     )
-    resp.headers["Cache-Control"] = "no-store"
+    if request.endpoint and request.endpoint.endswith("static"):
+        # Public theme files. The font never changes, so let the browser keep it: re-downloading it
+        # on every click is what made the page flash in a fallback font. CSS/JS revalidate (cheap 304).
+        resp.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable" if request.path.endswith(".woff2") else "no-cache")
+    else:
+        resp.headers["Cache-Control"] = "no-store"
     return resp
