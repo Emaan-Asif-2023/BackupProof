@@ -125,7 +125,7 @@ def run_simulation():
 def revert_simulation(sim_id):
     try:
         simulation.revert(sim_id)
-        flash("Original backup file restored from the safety vault and verified.", "ok")
+        flash("Simulation reverted; normal backup verification resumed.", "ok")
     except services.ValidationError as e:
         _fail(e)
     return redirect(url_for("recovery.simulations"))

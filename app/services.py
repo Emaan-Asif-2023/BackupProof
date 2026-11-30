@@ -64,6 +64,32 @@ def create_user(username, password, role):
         raise
     return cur.lastrowid
 
+def reset_password(username, password):
+    username = (username or "").strip()
+    validate_password(password)
+
+    db = get_db()
+
+    user = db.execute(
+        "SELECT id FROM users WHERE username = ?",
+        (username,)
+    ).fetchone()
+
+    if user is None:
+        raise ValidationError(
+            "not_found", "User not found.", 404
+        )
+
+    db.execute(
+        """UPDATE users
+           SET password_hash = ?,
+               failed_attempts = 0,
+               locked_until = NULL
+           WHERE id = ?""",
+        (generate_password_hash(password), user["id"])
+    )
+
+    db.commit()
 
 def authenticate(username, password, max_attempts, lockout_seconds):
     """Returns the user row, or None. Same outcome for unknown user / bad password / lockout."""
@@ -214,6 +240,10 @@ def _insert_backup(asset_id, clean, stored, size, digest, source, retention, not
     db = get_db()
     if db.execute("SELECT 1 FROM assets WHERE id = ?", (asset_id,)).fetchone() is None:
         raise ValidationError("asset_not_found", "Selected asset does not exist.", 404)
+    from .retention import policy_minimum
+    minimum = policy_minimum(asset_id)
+    if retention < minimum:
+        raise ValidationError("below_policy", f"Retention must be at least {minimum} days under the assigned policy.")
     public_id = uuid.uuid4().hex
     db.execute(
         "INSERT INTO backups (public_id, asset_id, original_filename, stored_filename, size_bytes,"
@@ -343,6 +373,11 @@ def delete_backup(public_id, storage_dir):
             "Backup cannot be deleted before its retention period expires.",
             409
         )
+
+    from .recovery.simulation import simulation_input
+    _, active_sim = simulation_input(public_id, "")
+    if active_sim:
+        raise ValidationError("simulation_active", "Revert the active simulation before deleting this backup.", 409)
 
     # Retention expired: deletion is permitted
     db = get_db()

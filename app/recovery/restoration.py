@@ -110,8 +110,11 @@ def run_restore_test(backup_public_id):
         "actual_sha256": None, "actual_size": None, "hash_match": 0, "size_match": 0,
         "structure_check": "skipped", "structure_detail": "", "records_found": None,
     }
+    simulation_id = None
     try:
         source = safe_join(current_app.config["STORAGE_DIR"], backup["stored_filename"])
+        from .simulation import simulation_input
+        source, simulation_id = simulation_input(backup_public_id, source)
         if not is_regular_file(source):
             reason = "Stored backup file is missing; nothing to restore."
         else:
@@ -136,6 +139,8 @@ def run_restore_test(backup_public_id):
         if not current_app.config.get("RESTORE_KEEP_FILES") and os.path.isdir(sandbox):
             shutil.rmtree(sandbox, ignore_errors=True)
 
+    if simulation_id:
+        reason += f" [isolated simulation {simulation_id}]"
     duration_ms = int(round((time.perf_counter() - t0) * 1000))
     passed = bool(result["hash_match"] and result["size_match"]
                   and result["structure_check"] in ("ok", "not_applicable"))

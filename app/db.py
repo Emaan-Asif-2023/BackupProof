@@ -24,4 +24,10 @@ def init_db():
         script = f.read()
     db = get_db()
     db.executescript(script)
+    columns = {r[1] for r in db.execute("PRAGMA table_info(verification_runs)")}
+    for name, kind in (("rule_name", "TEXT"), ("rule_version", "TEXT"),
+                       ("expected_size", "INTEGER"), ("actual_size", "INTEGER"),
+                       ("duration_ms", "REAL"), ("simulation_id", "TEXT")):
+        if name not in columns:
+            db.execute(f"ALTER TABLE verification_runs ADD COLUMN {name} {kind}")
     db.commit()

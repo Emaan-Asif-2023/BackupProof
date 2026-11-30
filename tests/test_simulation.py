@@ -31,6 +31,7 @@ def test_corruption_is_detected_by_integrity_check_and_revertible(app, admin, ba
     assert sim["sha256_before"] == hashlib.sha256(original).hexdigest()
     assert sim["sha256_after"] != sim["sha256_before"]
     assert "vault_filename" not in sim  # internal path is not exposed
+    assert open(path, "rb").read() == original
     assert _verify(admin, backup_id) == "corrupted"
 
     r = admin.post(f"{SIM}/{sim['public_id']}/revert")
@@ -42,7 +43,7 @@ def test_corruption_is_detected_by_integrity_check_and_revertible(app, admin, ba
 def test_missing_file_simulation(app, admin, backup_id):
     path = stored_path(app, backup_id)
     sim = admin.post(SIM, json={"backup_id": backup_id, "kind": "delete_file"}).get_json()
-    assert not os.path.exists(path)
+    assert os.path.exists(path)
     assert _verify(admin, backup_id) == "missing"
     admin.post(f"{SIM}/{sim['public_id']}/revert")
     assert _verify(admin, backup_id) == "verified"
@@ -52,8 +53,9 @@ def test_vault_keeps_verified_original_and_is_cleaned_after_revert(app, admin, b
     sim = admin.post(SIM, json={"backup_id": backup_id, "kind": "bit_flip"}).get_json()
     vault = app.config["SIM_VAULT_DIR"]
     files = os.listdir(vault)
-    assert len(files) == 1
-    digest = hashlib.sha256(open(os.path.join(vault, files[0]), "rb").read()).hexdigest()
+    assert len(files) == 2
+    original = next(f for f in files if f.endswith(".orig"))
+    digest = hashlib.sha256(open(os.path.join(vault, original), "rb").read()).hexdigest()
     assert digest == sim["sha256_before"]
     admin.post(f"{SIM}/{sim['public_id']}/revert")
     assert os.listdir(vault) == []
@@ -74,7 +76,7 @@ def test_revert_twice_rejected(admin, backup_id):
 def test_revert_refuses_tampered_vault(app, admin, backup_id):
     sim = admin.post(SIM, json={"backup_id": backup_id, "kind": "truncate"}).get_json()
     vault = app.config["SIM_VAULT_DIR"]
-    with open(os.path.join(vault, os.listdir(vault)[0]), "wb") as f:
+    with open(os.path.join(vault, next(f for f in os.listdir(vault) if f.endswith(".orig"))), "wb") as f:
         f.write(b"attacker replaced the safety copy")
     r = admin.post(f"{SIM}/{sim['public_id']}/revert")
     assert r.status_code == 500 and r.get_json()["error"]["code"] == "vault_invalid"

@@ -4,15 +4,13 @@
 {% set active = 'simulations' %}{% include "recovery/_nav.html" %}
 
 <h1>Safe attack simulations</h1>
-<p class="hint">Simulations damage or remove a stored backup file the way ransomware or an insider would,
-so you can confirm that integrity verification and restore testing detect it. A verified copy of the
-original is kept in a private vault first, and every simulation can be reverted.</p>
+<p class="hint">Simulations use isolated copies; stored backups remain untouched. While active, integrity and restore tests use the simulated input. Revert to resume testing the original.</p>
 
 {% if g.user.role == 'admin' %}
 <div class="grid2">
 <section class="card">
   <h2>Corruption / missing-file simulation</h2>
-  <form method="post" action="{{ url_for('recovery.run_simulation') }}" data-confirm="Apply this simulated attack to the stored backup file? (It can be reverted.)">
+  <form method="post" action="{{ url_for('recovery.run_simulation') }}" data-confirm="Apply this attack to an isolated test copy?">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="sim-backup">Backup</label>
     <select id="sim-backup" name="backup_id" required>

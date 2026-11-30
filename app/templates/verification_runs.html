@@ -22,7 +22,7 @@
 <p>{{ result.total }} run(s). Page {{ result.page }} of {{ result.pages }}.</p>
 <div class="scroll">
 <table>
-  <thead><tr><th>Time (UTC)</th><th>Backup</th><th>Result</th><th>Expected SHA-256</th><th>Actual SHA-256</th><th>Run by</th></tr></thead>
+  <thead><tr><th>Time (UTC)</th><th>Backup</th><th>Result</th><th>Expected SHA-256</th><th>Actual SHA-256</th><th>Run by</th><th>Rule / evidence</th></tr></thead>
   <tbody>
   {% for r in result.rows %}
     <tr>
@@ -31,10 +31,10 @@
       <td><span class="chip chip-{{ r.status }}">{{ r.status }}</span></td>
       <td>{{ (r.expected_sha256 or "-")[:16] }}{% if r.expected_sha256 %}&hellip;{% endif %}</td>
       <td>{{ (r.actual_sha256 or "-")[:16] }}{% if r.actual_sha256 %}&hellip;{% endif %}</td>
-      <td>{{ r.verified_by }}</td>
+      <td>{{ r.verified_by }}</td><td>{{ r.rule_name or "Legacy" }} {{ r.rule_version or "" }}<br>{{ r.reason }}{% if r.duration_ms is not none %}<br>{{ "%.3f"|format(r.duration_ms) }} ms; size {{ r.actual_size }} / {{ r.expected_size }}{% endif %}{% if r.simulation_id %}<br>Simulation {{ r.simulation_id }}{% endif %}</td>
     </tr>
   {% else %}
-    <tr><td colspan="6">No verification runs match.</td></tr>
+    <tr><td colspan="7">No verification runs match.</td></tr>
   {% endfor %}
   </tbody>
 </table>

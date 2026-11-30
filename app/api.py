@@ -193,7 +193,7 @@ def verify_backup_integrity(public_id):
         "backup_integrity_verify",
         "success" if result["status"] == "verified" else "failure",
         target=public_id,
-        detail=f"status={result['status']}"
+        detail=f"status={result['status']}" + (f";simulation={result['simulation_id']}" if result.get("simulation_id") else "")
     )
 
     return jsonify(result), 200

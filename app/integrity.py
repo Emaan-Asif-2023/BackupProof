@@ -1,6 +1,7 @@
 import hashlib
 import os
 import re
+from time import perf_counter
 
 from .db import get_db
 from .services import ValidationError
@@ -9,6 +10,7 @@ from .services import ValidationError
 def verify_backup(public_id, storage_dir):
     """Verify a backup against its stored SHA-256 checksum."""
 
+    started = perf_counter()
     db = get_db()
 
     backup = db.execute(
@@ -39,11 +41,18 @@ def verify_backup(public_id, storage_dir):
         )
 
     path = os.path.join(storage_dir, stored_name)
+    from .recovery.simulation import simulation_input
+    path, simulation_id = simulation_input(public_id, path)
 
     result = {
         "backup_id": backup["public_id"],
         "expected_sha256": backup["sha256"],
         "actual_sha256": None,
+        "rule_name": "sha256_and_exact_size",
+        "rule_version": "1.0",
+        "expected_size": backup["size_bytes"],
+        "actual_size": None,
+        "simulation_id": simulation_id,
         "status": None,
         "reason": None,
     }
@@ -51,6 +60,7 @@ def verify_backup(public_id, storage_dir):
     if not os.path.isfile(path) or os.path.islink(path):
         result["status"] = "missing"
         result["reason"] = "Backup file is missing or unavailable."
+        result["duration_ms"] = (perf_counter() - started) * 1000
         return result
 
     hasher = hashlib.sha256()
@@ -71,6 +81,7 @@ def verify_backup(public_id, storage_dir):
 
     actual_hash = hasher.hexdigest()
     result["actual_sha256"] = actual_hash
+    result["actual_size"] = os.path.getsize(path)
 
     if (
         actual_hash == backup["sha256"]
@@ -82,11 +93,13 @@ def verify_backup(public_id, storage_dir):
         result["status"] = "corrupted"
         result["reason"] = "Backup checksum or size does not match."
 
+    result["duration_ms"] = (perf_counter() - started) * 1000
     return result
 
 
 def generate_manifest(public_id):
     """Generate a checksum manifest from stored backup metadata."""
+    started = perf_counter()
     db = get_db()
 
     backup = db.execute(

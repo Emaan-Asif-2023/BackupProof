@@ -3,8 +3,8 @@
 Safety rules
 ------------
 * Only admins can run simulations, and they can be switched off with SIMULATION_ENABLED=False.
-* Before a stored backup file is touched, a byte-for-byte copy is written to a private vault
-  folder and its SHA-256 is checked. Every simulation can be reverted from that copy.
+* A verified private copy and a separate simulated input are used; the original is untouched.
+  Reverting removes the simulated input. Legacy simulations can still be restored.
 * Only server-generated file names inside STORAGE_DIR are ever opened (no user paths).
 * Only one active simulation per backup, so originals can never be overwritten twice.
 * Unauthorized-deletion simulations call the real delete control with a simulated attacker
@@ -98,7 +98,7 @@ def _active_for(backup_public_id):
 
 
 def run_corruption(backup_public_id, kind):
-    """Damage (or remove) a stored backup file after vaulting a verified original copy."""
+    """Damage an isolated copy; never modify the stored backup."""
     _check_enabled()
     if kind not in CORRUPTION_KINDS:
         raise ValidationError("invalid_simulation",
@@ -114,48 +114,52 @@ def run_corruption(backup_public_id, kind):
                               "The stored file is already missing, nothing to simulate on.", 409)
 
     sim_id = uuid.uuid4().hex
-    vault = safe_join(_vault_dir(), sim_id + ".orig")
+    vault = safe_join(_vault_dir(), sim_id + ".isolated.orig")
+    shadow = safe_join(_vault_dir(), sim_id + ".shadow")
     before, _size = sha256_file(storage)
-
-    # 1. vault a verified copy of the original
-    shutil.copyfile(storage, vault)
-    if sha256_file(vault)[0] != before:
-        os.remove(vault)
-        raise ValidationError("vault_failed", "Could not create a verified safety copy.", 500)
-
-    # 2. apply the simulated attack
-    after = None
-    try:
-        if kind == "delete_file":
-            os.remove(storage)
-            note = "stored file removed (original kept in vault)"
-        else:
-            with open(storage, "rb") as f:
-                data = f.read()
-            damaged, note = _damage(kind, data)
-            _atomic_write(storage, damaged)
-            after = sha256_file(storage)[0]
-    except OSError:
-        # put the original back if anything went wrong half way
-        _copy_atomic(vault, storage)
-        os.remove(vault)
-        raise ValidationError("simulation_failed", "Simulation could not be applied safely.", 500)
-
-    if before != backup["sha256"]:
-        note += "; note: file already differed from its baseline before the simulation"
-
     db = get_db()
-    db.execute(
-        "INSERT INTO simulation_runs (public_id, backup_public_id, backup_filename, kind, status,"
-        " sha256_before, sha256_after, vault_filename, detail, created_by)"
-        " VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)",
-        (sim_id, backup["public_id"], backup["original_filename"], kind, before, after,
-         os.path.basename(vault), note, _actor()),
-    )
-    db.commit()
+    try:
+        _copy_atomic(storage, vault)
+        if sha256_file(vault)[0] != before:
+            raise ValidationError("vault_failed", "Could not create a verified safety copy.", 500)
+        after = None
+        if kind == "delete_file":
+            note = "Missing file simulated in sandbox; original untouched"
+        else:
+            with open(vault, "rb") as f:
+                damaged, note = _damage(kind, f.read())
+            _atomic_write(shadow, damaged)
+            after = sha256_file(shadow)[0]
+        note += "; isolated simulation, original untouched"
+        db.execute(
+            "INSERT INTO simulation_runs (public_id, backup_public_id, backup_filename, kind, status,"
+            " sha256_before, sha256_after, vault_filename, detail, created_by)"
+            " VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)",
+            (sim_id, backup["public_id"], backup["original_filename"], kind, before, after,
+             os.path.basename(vault), note, _actor()),
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        for path in (shadow, vault):
+            if os.path.isfile(path):
+                os.remove(path)
+        raise
     audit.log("simulation_run", "success", target=backup["public_id"],
               detail=f"sim={sim_id} kind={kind}")
     return get_simulation(sim_id)
+
+
+def simulation_input(public_id, original_path):
+    """Use an isolated test input while an explicit simulation is active."""
+    from . import ensure_schema
+    ensure_schema()
+    row = get_db().execute(
+        "SELECT public_id, vault_filename FROM simulation_runs WHERE backup_public_id=? AND status='active' ORDER BY id DESC LIMIT 1",
+        (public_id,)).fetchone()
+    if row and (row["vault_filename"] or "").endswith(".isolated.orig"):
+        return safe_join(_vault_dir(), row["public_id"] + ".shadow"), row["public_id"]
+    return original_path, row["public_id"] if row else None
 
 
 def revert(sim_public_id):
@@ -175,11 +179,16 @@ def revert(sim_public_id):
                   detail=f"sim={sim_public_id} vault_invalid")
         raise ValidationError("vault_invalid", "The safety copy is missing or damaged.", 500)
 
-    storage = safe_join(current_app.config["STORAGE_DIR"], backup["stored_filename"])
-    os.makedirs(os.path.dirname(storage), exist_ok=True)
-    _copy_atomic(vault, storage)
-    if sha256_file(storage)[0] != sim["sha256_before"]:
-        raise ValidationError("revert_failed", "Restored file did not verify.", 500)
+    if sim["vault_filename"].endswith(".isolated.orig"):
+        shadow = safe_join(_vault_dir(), sim_public_id + ".shadow")
+        if os.path.isfile(shadow):
+            os.remove(shadow)
+    else:
+        # Compatibility with simulations created before isolation was introduced.
+        storage = safe_join(current_app.config["STORAGE_DIR"], backup["stored_filename"])
+        _copy_atomic(vault, storage)
+        if sha256_file(storage)[0] != sim["sha256_before"]:
+            raise ValidationError("revert_failed", "Restored file did not verify.", 500)
     os.remove(vault)
 
     db = get_db()

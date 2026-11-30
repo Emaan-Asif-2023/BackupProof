@@ -21,10 +21,11 @@ def record_run(result, actor):
     db = get_db()
     db.execute(
         "INSERT INTO verification_runs "
-        "(backup_public_id, status, expected_sha256, actual_sha256, reason, verified_by) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
+        "(backup_public_id, status, expected_sha256, actual_sha256, reason, verified_by, rule_name, rule_version, expected_size, actual_size, duration_ms, simulation_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (result["backup_id"], result["status"], result.get("expected_sha256"),
-         result.get("actual_sha256"), result.get("reason"), actor),
+         result.get("actual_sha256"), result.get("reason"), actor,
+         *(result.get(k) for k in ("rule_name", "rule_version", "expected_size", "actual_size", "duration_ms", "simulation_id"))),
     )
     db.commit()
 
@@ -59,7 +60,7 @@ def search_runs(args):
     total = db.execute("SELECT COUNT(*) FROM verification_runs v" + where, params).fetchone()[0]
     rows = db.execute(
         "SELECT v.id, v.verified_at, v.backup_public_id, b.original_filename AS filename, "
-        "v.status, v.expected_sha256, v.actual_sha256, v.reason, v.verified_by "
+        "v.status, v.expected_sha256, v.actual_sha256, v.reason, v.verified_by, v.rule_name, v.rule_version, v.expected_size, v.actual_size, v.duration_ms, v.simulation_id "
         "FROM verification_runs v LEFT JOIN backups b ON b.public_id = v.backup_public_id"
         + where + " ORDER BY v.id DESC LIMIT ? OFFSET ?",
         params + [per_page, (page - 1) * per_page],

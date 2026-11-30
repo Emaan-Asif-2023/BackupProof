@@ -93,7 +93,8 @@ def test_assign_and_unassign(admin, operator, viewer, asset_id):
     assert _put(viewer, f"/api/retention/assignments/{asset_id}", json={"policy_id": pid}).status_code == 403
     assert _put(operator, f"/api/retention/assignments/{asset_id}", json={"policy_id": pid}).status_code == 200
     assert admin.get("/api/retention/policies").get_json()["policies"][0]["assets_using"] == 1
-    assert _put(operator, f"/api/retention/assignments/{asset_id}", json={"policy_id": None}).status_code == 200
+    assert _put(operator, f"/api/retention/assignments/{asset_id}", json={"policy_id": None}).status_code == 403
+    assert _put(admin, f"/api/retention/assignments/{asset_id}", json={"policy_id": None}).status_code == 200
     assert admin.get("/api/retention/policies").get_json()["policies"][0]["assets_using"] == 0
 
 

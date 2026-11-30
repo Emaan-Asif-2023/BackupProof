@@ -1,0 +1,221 @@
+{
+  "scope": "Synthetic integrity scenarios only; full system coverage requires pytest results",
+  "cases": [
+    {
+      "input": "healthy",
+      "expected": "verified",
+      "actual": "verified",
+      "reason": "Backup integrity verified successfully.",
+      "duration_ms": 48.44260000390932,
+      "pass": true
+    },
+    {
+      "input": "healthy",
+      "expected": "verified",
+      "actual": "verified",
+      "reason": "Backup integrity verified successfully.",
+      "duration_ms": 10.687700007110834,
+      "pass": true
+    },
+    {
+      "input": "healthy",
+      "expected": "verified",
+      "actual": "verified",
+      "reason": "Backup integrity verified successfully.",
+      "duration_ms": 15.208899974822998,
+      "pass": true
+    },
+    {
+      "input": "healthy",
+      "expected": "verified",
+      "actual": "verified",
+      "reason": "Backup integrity verified successfully.",
+      "duration_ms": 18.32159998593852,
+      "pass": true
+    },
+    {
+      "input": "healthy",
+      "expected": "verified",
+      "actual": "verified",
+      "reason": "Backup integrity verified successfully.",
+      "duration_ms": 16.16580004338175,
+      "pass": true
+    },
+    {
+      "input": "same_size_change",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 9.992500010412186,
+      "pass": true
+    },
+    {
+      "input": "same_size_change",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 11.101000010967255,
+      "pass": true
+    },
+    {
+      "input": "same_size_change",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 13.936200004536659,
+      "pass": true
+    },
+    {
+      "input": "same_size_change",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 15.446599980350584,
+      "pass": true
+    },
+    {
+      "input": "same_size_change",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 13.930700020864606,
+      "pass": true
+    },
+    {
+      "input": "truncated",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 11.520300002302974,
+      "pass": true
+    },
+    {
+      "input": "truncated",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 12.507200008258224,
+      "pass": true
+    },
+    {
+      "input": "truncated",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 16.240500030107796,
+      "pass": true
+    },
+    {
+      "input": "truncated",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 15.20290004555136,
+      "pass": true
+    },
+    {
+      "input": "truncated",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 8.848500030580908,
+      "pass": true
+    },
+    {
+      "input": "appended",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 11.582200007978827,
+      "pass": true
+    },
+    {
+      "input": "appended",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 9.13249998120591,
+      "pass": true
+    },
+    {
+      "input": "appended",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 14.192599977832288,
+      "pass": true
+    },
+    {
+      "input": "appended",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 14.267399965319782,
+      "pass": true
+    },
+    {
+      "input": "appended",
+      "expected": "corrupted",
+      "actual": "corrupted",
+      "reason": "Backup checksum or size does not match.",
+      "duration_ms": 13.70779995340854,
+      "pass": true
+    },
+    {
+      "input": "missing",
+      "expected": "missing",
+      "actual": "missing",
+      "reason": "Backup file is missing or unavailable.",
+      "duration_ms": 0.35390001721680164,
+      "pass": true
+    },
+    {
+      "input": "missing",
+      "expected": "missing",
+      "actual": "missing",
+      "reason": "Backup file is missing or unavailable.",
+      "duration_ms": 0.3586999955587089,
+      "pass": true
+    },
+    {
+      "input": "missing",
+      "expected": "missing",
+      "actual": "missing",
+      "reason": "Backup file is missing or unavailable.",
+      "duration_ms": 0.4686000174842775,
+      "pass": true
+    },
+    {
+      "input": "missing",
+      "expected": "missing",
+      "actual": "missing",
+      "reason": "Backup file is missing or unavailable.",
+      "duration_ms": 0.3597000031732023,
+      "pass": true
+    },
+    {
+      "input": "missing",
+      "expected": "missing",
+      "actual": "missing",
+      "reason": "Backup file is missing or unavailable.",
+      "duration_ms": 0.341300037689507,
+      "pass": true
+    }
+  ],
+  "total": 25,
+  "passed": 25,
+  "false_positives": 0,
+  "false_negatives": 0,
+  "false_positive_rate": 0.0,
+  "false_negative_rate": 0.0,
+  "integrity_scenario_coverage": 1.0,
+  "scenario_results": {
+    "healthy": true,
+    "same_size_change": true,
+    "truncated": true,
+    "appended": true,
+    "missing": true
+  },
+  "mean_decision_ms": 12.092708004638553,
+  "max_decision_ms": 48.44260000390932
+}

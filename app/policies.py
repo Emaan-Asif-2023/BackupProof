@@ -113,6 +113,12 @@ def assign_policy(asset_id, policy_id, user_id):
     db = get_db()
     if db.execute("SELECT 1 FROM assets WHERE id = ?", (asset_id,)).fetchone() is None:
         raise ValidationError("asset_not_found", "Asset not found.", 404)
+    if getattr(g, "user", None) and g.user["role"] != "admin":
+        from .retention import policy_minimum
+        old = policy_minimum(asset_id)
+        new = _get_policy(policy_id)["retention_days"] if policy_id is not None else 0
+        if new < old:
+            raise ValidationError("policy_weakening_denied", "Only administrators can reduce or remove an assigned retention policy.", 403)
     if policy_id is None:
         db.execute("DELETE FROM asset_policies WHERE asset_id = ?", (asset_id,))
     else:
@@ -151,7 +157,7 @@ def expiry_overview(state=None, now=None):
                         "below_policy": 0}
     for r in rows:
         created = datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
-        expires = created + timedelta(days=r["retention_days"])
+        expires = created + timedelta(days=max(r["retention_days"], r["policy_days"] or 0))
         seconds = (expires - now).total_seconds()
         if seconds <= 0:
             st = "expired"

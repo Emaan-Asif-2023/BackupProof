@@ -48,6 +48,15 @@
 </div>
 {% endif %}
 
+<h2>Backup recommendations</h2>
+<form method="get" class="filters">
+  <label for="health-filter">Health</label><select id="health-filter" name="status"><option value="">All</option>{% for s in ('verified','corrupted','missing','unverified') %}<option value="{{ s }}" {{ 'selected' if d.filters.status == s }}>{{ s }}</option>{% endfor %}</select>
+  <label for="retention-filter">Retention</label><select id="retention-filter" name="retention"><option value="">All</option>{% for s in ('active','expired') %}<option value="{{ s }}" {{ 'selected' if d.filters.retention == s }}>{{ s }}</option>{% endfor %}</select>
+  <button type="submit">Filter</button><a href="{{ url_for('dashboard.dashboard_page') }}">Clear</a>
+</form>
+<div class="scroll"><table><thead><tr><th>Backup</th><th>Health</th><th>Retention</th><th>Recommended action</th></tr></thead><tbody>
+{% for b in d.backups %}<tr><td><a href="{{ url_for('pages.backup_detail', public_id=b.backup_id) }}">{{ b.filename }}</a></td><td>{{ b.status }}{% if b.simulated %} (simulation){% endif %}</td><td>{{ b.retention }}</td><td>{{ b.recommendation }}</td></tr>{% else %}<tr><td colspan="4">No matching backups.</td></tr>{% endfor %}
+</tbody></table></div>
 <h2>Recent verification history</h2>
 <div class="scroll">
 <table>
@@ -56,7 +65,7 @@
   {% for h in d.verification_history %}
     <tr><td class="ts">{{ h.ts }}</td>
         <td>{% if h.filename %}<a href="{{ url_for('pages.backup_detail', public_id=h.backup_id) }}">{{ h.filename }}</a>{% else %}{{ h.backup_id }}{% endif %}</td>
-        <td><span class="chip chip-{{ h.status }}">{{ h.status }}</span></td><td>{{ h.actor }}</td></tr>
+        <td><span class="chip chip-{{ h.status }}">{{ h.status }}</span>{% if h.simulated %} (simulation){% endif %}</td><td>{{ h.actor }}</td></tr>
   {% else %}
     <tr><td colspan="4">No verifications have been run yet.</td></tr>
   {% endfor %}

@@ -101,7 +101,7 @@ def backup_health_report():
     rows = get_db().execute(
         """
         SELECT b.public_id, b.original_filename, a.name AS asset, b.size_bytes, b.sha256,
-               b.created_at, b.retention_days,
+               b.created_at, b.retention_days, b.asset_id,
                (SELECT x.detail FROM audit_log x WHERE x.action = ? AND x.target = b.public_id
                  ORDER BY x.id DESC LIMIT 1) AS last_detail,
                (SELECT x.ts FROM audit_log x WHERE x.action = ? AND x.target = b.public_id
@@ -114,7 +114,8 @@ def backup_health_report():
     now = datetime.now(timezone.utc)
     out = []
     for r in rows:
-        expires = _parse_ts(r["created_at"]) + timedelta(days=r["retention_days"])
+        from .retention import policy_minimum
+        expires = _parse_ts(r["created_at"]) + timedelta(days=max(r["retention_days"], policy_minimum(r["asset_id"])))
         out.append((
             r["public_id"], r["original_filename"], r["asset"], r["size_bytes"], r["sha256"],
             r["created_at"], r["retention_days"], expires.strftime("%Y-%m-%dT%H:%M:%SZ"),

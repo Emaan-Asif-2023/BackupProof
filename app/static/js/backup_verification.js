@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       resultBox.textContent =
         "Status: " + data.status +
-        " | Reason: " + data.reason;
+        " | Reason: " + data.reason + (data.simulation_id ? " | SIMULATION (isolated test input)" : "");
 
     } catch (error) {
       console.error("Backup verification error:", error);

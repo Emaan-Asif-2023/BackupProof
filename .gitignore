@@ -8,15 +8,39 @@ __pycache__/
 .env
 .env.*
 !.env.example
+secret.key
 
-# Runtime data created when the app runs (databases, uploaded backups, the secret key,
-# simulation vault, restore sandbox). Never commit these.
+# Runtime data and backup storage
 instance/
+instance_backup/
+instance_fresh_test/
 
-# Tools and editors
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Local testing files
+/corruption_test.txt
+/test_backup.txt
+/test_backup_original_copy.txt
+
+# Testing and coverage
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Tools and editors
 .vscode/
+.idea/
 .DS_Store
 Thumbs.db
+
+# Logs
+*.log
+
+# Generated test reports
+test_results.xml
