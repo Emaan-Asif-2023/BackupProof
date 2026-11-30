@@ -23,8 +23,8 @@
       <option value="">All outcomes</option>
       {% for o in outcomes %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
     </select>
-    <label for="r_from">From</label><input id="r_from" type="date" name="date_from">
-    <label for="r_to">To</label><input id="r_to" type="date" name="date_to">
+    <span class="pair"><label for="r_from">From</label><input id="r_from" type="date" name="date_from"></span>
+    <span class="pair"><label for="r_to">To</label><input id="r_to" type="date" name="date_to"></span>
     <button type="submit">Download CSV</button>
   </form>
 </div>
@@ -39,8 +39,8 @@
       <option value="">All outcomes</option>
       {% for o in outcomes %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
     </select>
-    <label for="v_from">From</label><input id="v_from" type="date" name="date_from">
-    <label for="v_to">To</label><input id="v_to" type="date" name="date_to">
+    <span class="pair"><label for="v_from">From</label><input id="v_from" type="date" name="date_from"></span>
+    <span class="pair"><label for="v_to">To</label><input id="v_to" type="date" name="date_to"></span>
     <button type="submit">Download CSV</button>
   </form>
 </div>

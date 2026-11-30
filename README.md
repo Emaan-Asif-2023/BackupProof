@@ -122,6 +122,14 @@ python -m pytest -q
 verification history, audit filters, reports, the dashboard, corruption simulation, restoration,
 RPO/RTO, and a smoke test that visits every page.
 
+## Look and feel
+
+Retro "pastel desktop" theme: windows with title bars, a menu bar and a taskbar, hard shadows, a pixel heart
+health meter on the dashboard. Everything lives in `app/static/style.css` (plus `app/recovery/static/recovery.css`).
+It uses a fixed 10-colour palette (listed at the top of `style.css`) and picks text colours that meet WCAG AA contrast.
+The pixel font is **Jersey 10** (SIL Open Font License 1.1, licence in `app/static/fonts/`). It is bundled locally
+because the Content-Security-Policy only allows fonts, styles and scripts from this site (no CDN, no inline styles).
+
 ## Known limitations
 
 The in-memory rate limiter resets on restart and is per process. Set `SESSION_COOKIE_SECURE=True`

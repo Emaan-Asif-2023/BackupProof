@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Error {{ status }}{% endblock %}
+{% block winclass %}window-narrow{% endblock %}
 {% block content %}
-<section class="card narrow">
+<section class="welcome">
   <h1>{{ status }}</h1>
   <p>{{ message }}</p>
-  <p><a href="{{ url_for('pages.index') }}">Back to start</a></p>
+  <p><a class="btn secondary" href="{{ url_for('pages.index') }}">Back to start</a></p>
 </section>
 {% endblock %}

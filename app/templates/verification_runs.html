@@ -13,8 +13,8 @@
     <option value="">All results</option>
     {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}
   </select>
-  <label for="date_from">From</label><input id="date_from" type="date" name="date_from" value="{{ f.date_from }}">
-  <label for="date_to">To</label><input id="date_to" type="date" name="date_to" value="{{ f.date_to }}">
+  <span class="pair"><label for="date_from">From</label><input id="date_from" type="date" name="date_from" value="{{ f.date_from }}"></span>
+  <span class="pair"><label for="date_to">To</label><input id="date_to" type="date" name="date_to" value="{{ f.date_to }}"></span>
   <button type="submit">Filter</button>
   <a href="{{ url_for('verification.verification_page') }}">Clear</a>
 </form>
@@ -26,9 +26,9 @@
   <tbody>
   {% for r in result.rows %}
     <tr>
-      <td>{{ r.verified_at }}</td>
+      <td class="ts">{{ r.verified_at }}</td>
       <td>{% if r.filename %}<a href="{{ url_for('pages.backup_detail', public_id=r.backup_public_id) }}">{{ r.filename }}</a>{% else %}{{ r.backup_public_id }} (deleted){% endif %}</td>
-      <td>{{ r.status }}</td>
+      <td><span class="chip chip-{{ r.status }}">{{ r.status }}</span></td>
       <td>{{ (r.expected_sha256 or "-")[:16] }}{% if r.expected_sha256 %}&hellip;{% endif %}</td>
       <td>{{ (r.actual_sha256 or "-")[:16] }}{% if r.actual_sha256 %}&hellip;{% endif %}</td>
       <td>{{ r.verified_by }}</td>

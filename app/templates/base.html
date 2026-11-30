@@ -1,3 +1,9 @@
+{% macro nav(label, endpoint, prefix) -%}
+<a href="{{ url_for(endpoint) }}"{% if request.endpoint and request.endpoint.startswith(prefix) %} aria-current="page"{% endif %}>{{ label }}</a>
+{%- endmacro %}
+{% macro heart(extra="") -%}
+<svg class="heart {{ extra }}" viewBox="0 0 7 6" aria-hidden="true" focusable="false"><use href="#heart"/></svg>
+{%- endmacro %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,25 +14,30 @@
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <symbol id="heart" viewBox="0 0 7 6">
+    <rect x="1" y="0" width="2" height="1"/><rect x="4" y="0" width="2" height="1"/>
+    <rect x="0" y="1" width="7" height="2"/>
+    <rect x="1" y="3" width="5" height="1"/><rect x="2" y="4" width="3" height="1"/><rect x="3" y="5" width="1" height="1"/>
+  </symbol>
+</svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-  <a class="brand" href="{{ url_for('pages.index') }}">BackupProof</a>
+  <a class="brand" href="{{ url_for('pages.index') }}">{{ heart() }}BackupProof</a>
   {% if g.user %}
-  
   <nav aria-label="Main">
-    <a href="{{ url_for('dashboard.dashboard_page') }}">Dashboard</a>
-    <a href="{{ url_for('pages.backups') }}">Backups</a>
-    <a href="{{ url_for('pages.assets') }}">Assets</a>
-    <a href="{{ url_for('policies.retention_page') }}">Retention</a>
-    <a href="{{ url_for('verification.verification_page') }}">Verification</a>
+    {{ nav("Dashboard", "dashboard.dashboard_page", "dashboard.") }}
+    {{ nav("Backups", "pages.backups", "pages.backup") }}
+    {{ nav("Assets", "pages.assets", "pages.asset") }}
+    {{ nav("Retention", "policies.retention_page", "policies.") }}
+    {{ nav("Verification", "verification.verification_page", "verification.") }}
     {% if g.user.role in ('admin', 'operator') %}
-      <a href="{{ url_for('reports.reports_page') }}">Reports</a>
+      {{ nav("Reports", "reports.reports_page", "reports.") }}
     {% endif %}
-    <a href="{{ url_for('recovery.overview') }}">Recovery</a>
-
+    {{ nav("Recovery", "recovery.overview", "recovery.") }}
     {% if g.user.role == 'admin' %}
-      <a href="{{ url_for('pages.admin_users') }}">Users</a>
-      <a href="{{ url_for('pages.audit_logs') }}">Audit Logs</a>
+      {{ nav("Users", "pages.admin_users", "pages.admin") }}
+      {{ nav("Audit Logs", "pages.audit_logs", "pages.audit") }}
     {% endif %}
   </nav>
 
@@ -37,11 +48,30 @@
   </form>
   {% endif %}
 </header>
-<main id="main">
-  {% with msgs = get_flashed_messages(with_categories=true) %}
-    {% for cat, msg in msgs %}<p class="flash {{ cat }}" role="status">{{ msg }}</p>{% endfor %}
-  {% endwith %}
-  {% block content %}{% endblock %}
-</main>
+
+<div class="window {% block winclass %}{% endblock %}">
+  <div class="titlebar" aria-hidden="true">
+    <span class="title">BackupProof / {{ self.title() }}</span>
+    <span class="winbtns"><i></i><i></i><i></i></span>
+  </div>
+  <main id="main">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}<p class="flash {{ cat }}" role="status">{{ msg }}</p>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<footer class="taskbar">
+  {% if g.user %}
+    <a class="start" href="{{ url_for('dashboard.dashboard_page') }}">{{ heart() }}Start</a>
+    <span class="spacer"></span>
+    <span class="tray">{{ g.user.username }} · {{ g.user.role }}</span>
+  {% else %}
+    <span class="start">{{ heart() }}BackupProof</span>
+    <span class="spacer"></span>
+    <span class="tray">Can we trust our backups?</span>
+  {% endif %}
+</footer>
 </body>
 </html>

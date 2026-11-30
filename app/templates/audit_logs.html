@@ -24,10 +24,8 @@
     {% for o in outcomes %}<option value="{{ o }}" {{ 'selected' if f.outcome == o }}>{{ o }}</option>{% endfor %}
   </select>
 
-  <label for="date_from">From</label>
-  <input id="date_from" type="date" name="date_from" value="{{ f.date_from }}">
-  <label for="date_to">To</label>
-  <input id="date_to" type="date" name="date_to" value="{{ f.date_to }}">
+  <span class="pair"><label for="date_from">From</label><input id="date_from" type="date" name="date_from" value="{{ f.date_from }}"></span>
+  <span class="pair"><label for="date_to">To</label><input id="date_to" type="date" name="date_to" value="{{ f.date_to }}"></span>
 
   <button type="submit">Filter</button>
   <a href="{{ url_for('pages.audit_logs') }}">Clear</a>
@@ -43,8 +41,8 @@
   <tbody>
     {% for log in result.rows %}
     <tr>
-      <td>{{ log.ts }}</td><td>{{ log.actor }}</td><td>{{ log.action }}</td><td>{{ log.outcome }}</td>
-      <td>{{ log.target or "-" }}</td><td>{{ log.detail or "-" }}</td><td>{{ log.ip or "-" }}</td>
+      <td class="ts">{{ log.ts }}</td><td>{{ log.actor }}</td><td>{{ log.action }}</td><td><span class="chip chip-{{ log.outcome }}">{{ log.outcome }}</span></td>
+      <td class="wrap">{{ log.target or "-" }}</td><td class="wrap">{{ log.detail or "-" }}</td><td>{{ log.ip or "-" }}</td>
     </tr>
     {% else %}
     <tr><td colspan="7">No audit logs match these filters.</td></tr>

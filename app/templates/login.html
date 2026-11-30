@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Sign in{% endblock %}
+{% block winclass %}window-narrow{% endblock %}
 {% block content %}
-<section class="card narrow">
-  <h1>Sign in</h1>
+<section class="welcome">
+  <div class="hearts" aria-hidden="true">{{ heart("big") }}{{ heart("big") }}{{ heart("big") }}</div>
+  <h1>Welcome to BackupProof</h1>
+  <p class="hint">Sign in to check on your backups.</p>
   <form method="post" autocomplete="off">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="username">Username</label>
