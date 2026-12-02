@@ -2,7 +2,9 @@
 from flask import (Blueprint, current_app, flash, g, redirect, render_template, request,
                    session, url_for)
 
-from . import audit, audit_query, security, services
+import json
+
+from . import audit, audit_query, integrity, security, services
 from .security import login_required, rate_limit, roles_required
 from .db import get_db
 
@@ -133,6 +135,19 @@ def backup_detail(public_id):
     if row is None:
         return security.error_response(404, "not_found", "Backup not found.")
     return render_template("backup_detail.html", b=row)
+
+
+@bp.get("/backups/<public_id>/manifest")
+@login_required
+@rate_limit("manifest_page", 30, 60)
+def backup_manifest(public_id):
+    """Readable version of the manifest. The raw JSON stays available at /api/backups/<id>/manifest."""
+    row = services.get_backup(public_id)
+    if row is None:
+        return security.error_response(404, "not_found", "Backup not found.")
+    manifest = integrity.generate_manifest(public_id)
+    audit.log("backup_manifest_view", "success", target=public_id)
+    return render_template("backup_manifest.html", b=row, m=manifest, raw=json.dumps(manifest, indent=2))
 
 
 @bp.post("/backups/<public_id>/delete")

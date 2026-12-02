@@ -21,7 +21,7 @@ Flask + SQLite, runs locally from VS Code, no Docker needed.
 | 11 | Search, filtering, exportable CSV reports | `audit_query.py`, `reports.py`, `/reports` |
 | 12 | Secure APIs, validation, access control | everywhere (see Security decisions) |
 | 13 | Persistent database | `schema.sql`, `app/recovery/schema_recovery.sql` |
-| 14 | Automated tests | `tests/` (176 tests) |
+| 14 | Automated tests | `tests/` (179 tests) |
 
 ## Setup (Windows PowerShell; on Linux/macOS use `source .venv/bin/activate`)
 
@@ -43,6 +43,24 @@ python -m pytest -q                  # run the tests
 
 Stop the server with Ctrl+C before starting it again, otherwise an old copy may keep answering requests.
 No user accounts are shipped in the repository: create them with `seed-demo` or `create-user`.
+
+### Where your data lives (read this if a teammate cannot see your logins or backups)
+
+The database is a SQLite file at `instance/backupproof.db`, and uploaded backups are stored in `instance/storage/`.
+`instance/` is deliberately **not** in Git (it holds password hashes, the session secret and real backup files), so
+**every computer has its own private database**. A teammate who clones the repo starts with an empty one: they must run
+`seed-demo` or `create-user` themselves, and nothing you create on your laptop appears on theirs. That is expected for a
+local project, not a bug. If the app starts with no users it now prints how to create one.
+
+To work on one shared set of data, run the app on **one** computer and let the others open it in a browser:
+
+```powershell
+$env:BACKUPPROOF_HOST = "0.0.0.0"     # listen on the network instead of only this computer
+python run.py                          # teammates open http://<your-ip-address>:5000 (find it with ipconfig)
+```
+
+Use this only on a trusted network for demos: it is plain HTTP. For anything longer-lived, deploy the app to a server with
+HTTPS and a persistent disk (set `BACKUPPROOF_SECRET_KEY` and `SESSION_COOKIE_SECURE=True`).
 
 ## Roles (enforced on the server)
 
