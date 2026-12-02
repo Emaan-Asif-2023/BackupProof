@@ -161,6 +161,7 @@ select:disabled { opacity: .5; cursor: not-allowed; }
   select option { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font: 400 1.3rem var(--px);
                   background: var(--cream); color: var(--ink); border-bottom: 1px dashed var(--sage); cursor: pointer; }
   select option:last-child { border-bottom: 0; }
+  select::picker(select) { scrollbar-color: var(--pink) var(--mint-soft); scrollbar-width: auto; }
   select option:hover, select option:focus-visible { background: var(--pink-soft); outline: none; }
   select option:checked { background: var(--mint); font-weight: 700; }
   select option::checkmark { content: "\25A0"; font-size: .7rem; color: var(--plum-dark); order: -1; }
@@ -222,6 +223,13 @@ form.inline button, .filters button { margin-top: 0; }
 button.link { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; color: var(--plum-dark);
               text-decoration: underline; text-decoration-thickness: 2px; font-weight: 400; }
 button.link:hover { background: var(--pink-soft); }
+/* Log out in the menu bar: same boxed look as the role tag beside it */
+.who button.link { font: 400 1.15rem var(--px); padding: 1px 10px; border: 2px solid var(--ink); background: var(--cream);
+                   color: var(--ink); text-decoration: none; box-shadow: 2px 2px 0 var(--ink); }
+.who button.link:hover { background: var(--pink); }
+.who button.link:active { transform: translate(2px, 2px); box-shadow: none; }
+pre.code { margin: 0; padding: 12px 14px; background: var(--cream); border: 2px solid var(--ink); box-shadow: inset 2px 2px 0 var(--mint-soft);
+           font: .85rem/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
 #verificationResult { margin-top: 14px; }
 #verificationResult:not(:empty) { padding: 8px 12px; background: var(--mint-soft); border: 2px solid var(--ink);
                                   box-shadow: 3px 3px 0 var(--ink); font-family: ui-monospace, Consolas, monospace; }
@@ -269,7 +277,7 @@ tbody tr:hover td { background: var(--pink-soft); }
 
 /* ---- taskbar footer ---- */
 .taskbar { margin-top: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 14px;
-           background: var(--cream); border-top: 2px solid var(--ink); font: 400 1.3rem var(--px);
+           background: var(--pink-soft); border-top: 2px solid var(--ink); font: 400 1.3rem var(--px);
            position: sticky; bottom: 0; z-index: 20; }
 .start { display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; background: var(--pink); color: var(--ink);
          border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); text-decoration: none; font-weight: 700; }
@@ -297,9 +305,8 @@ tbody tr:hover td { background: var(--pink-soft); }
 /* ---- "copying files" window shown while a backup is being added ---- */
 body.busy { overflow: hidden; }
 .loader { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-          background: rgba(89, 58, 73, .6); opacity: 0; animation: loader-in 0s linear .2s forwards; }
+          background: rgba(89, 58, 73, .6); }
 .loader[hidden] { display: none; }
-@keyframes loader-in { to { opacity: 1; } }
 .loader .window { margin: 0; width: min(520px, 100%); }
 .loader-body { padding: 18px 20px 20px; }
 .xfer { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
@@ -344,5 +351,15 @@ body.busy { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
-  .loader { opacity: 1; } .meter i { width: 60%; }
+  .meter i { width: 60%; }
 }
+
+/* ---- pixel scrollbars (page, tables, long lists) ---- */
+::-webkit-scrollbar { width: 18px; height: 18px; }
+::-webkit-scrollbar-track { background: var(--mint-soft); border-left: 2px solid var(--ink); }
+::-webkit-scrollbar-track:horizontal { border-left: 0; border-top: 2px solid var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--pink); border: 2px solid var(--ink); box-shadow: inset 2px 2px 0 var(--pink-soft); }
+::-webkit-scrollbar-thumb:hover { background: var(--pink-soft); }
+::-webkit-scrollbar-thumb:active { background: var(--mint); }
+::-webkit-scrollbar-corner { background: var(--mint-soft); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--pink) var(--mint-soft); } }

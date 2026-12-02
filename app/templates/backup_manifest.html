@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Manifest{% endblock %}
+
+{% block content %}
+<div class="head">
+  <h1>Manifest</h1>
+  <a class="button secondary" href="{{ url_for('api.get_backup_manifest', public_id=b.public_id) }}">Raw JSON</a>
+</div>
+<p class="muted">Checksum manifest for <strong>{{ b.original_filename }}</strong>. Compare the SHA-256 below with the file you hold.</p>
+
+<dl class="card details">
+  <dt>Manifest version</dt><dd>{{ m.manifest_version }}</dd>
+  <dt>Backup ID</dt><dd class="mono">{{ m.backup_id }}</dd>
+  <dt>Original file</dt><dd>{{ m.original_filename }}</dd>
+  <dt>Stored as</dt><dd class="mono">{{ m.stored_filename }}</dd>
+  <dt>Size</dt><dd>{{ '{:,}'.format(m.size_bytes) }} bytes</dd>
+  <dt>SHA-256</dt><dd class="mono">{{ m.sha256 }}</dd>
+  <dt>Created</dt><dd>{{ m.created_at }}</dd>
+</dl>
+
+<h2>As JSON</h2>
+<div class="scroll"><pre class="code">{{ raw }}</pre></div>
+
+<p><a href="{{ url_for('pages.backup_detail', public_id=b.public_id) }}">← Back to backup</a></p>
+{% endblock %}

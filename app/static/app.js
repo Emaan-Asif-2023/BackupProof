@@ -45,18 +45,21 @@ document.addEventListener("submit", function (e) {
     box.hidden = true; document.body.classList.remove("busy");
     forms.forEach(function (f) { f.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = false; }); });
   }
+  var timer = null;
   document.addEventListener("submit", function (e) {
     var f = e.target;
     if (e.defaultPrevented || !f.hasAttribute || !f.hasAttribute("data-loading")) return;
+    e.preventDefault(); // hold the submit briefly so the window is actually seen, then send it
+    if (timer) return;
     var t = document.getElementById("loader-title"); if (t) t.textContent = f.getAttribute("data-loading");
     var s = document.getElementById("loader-status"); if (s) s.textContent = f.getAttribute("data-loading-text") || "Working\u2026";
     box.hidden = false; document.body.classList.add("busy");
-    // disable after the browser has collected the form so double clicks cannot add the backup twice
-    setTimeout(function () { f.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = true; }); }, 0);
+    f.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = true; });
     var c = document.getElementById("loader-cancel"); if (c) c.focus();
+    timer = setTimeout(function () { timer = null; HTMLFormElement.prototype.submit.call(f); }, 1500);
   });
   var cancel = document.getElementById("loader-cancel");
-  if (cancel) cancel.addEventListener("click", function () { window.stop(); hide(); });
+  if (cancel) cancel.addEventListener("click", function () { if (timer) { clearTimeout(timer); timer = null; } window.stop(); hide(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted) hide(); }); // back button
 })();
 

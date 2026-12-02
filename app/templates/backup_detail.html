@@ -65,9 +65,7 @@
     Check Retention
   </button>
 
-  <a href="{{ url_for('api.get_backup_manifest', public_id=b.public_id) }}"
-    target="_blank"
-    rel="noopener"
+  <a href="{{ url_for('pages.backup_manifest', public_id=b.public_id) }}"
     class="button">
     View Manifest
   </a>
